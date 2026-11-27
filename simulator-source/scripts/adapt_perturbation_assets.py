@@ -4,7 +4,6 @@ import argparse
 import json
 import math
 import re
-import shutil
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -332,15 +331,18 @@ def main() -> None:
     args = parse_args()
     root = args.root.resolve()
     output = root / "adapted"
-    if output.exists():
-        shutil.rmtree(output)
-    output.mkdir(parents=True)
+    output.mkdir(parents=True, exist_ok=True)
+    catalog_path = root / "adapted_catalog.json"
+    previous = json.loads(catalog_path.read_text(encoding="utf-8")) if catalog_path.exists() else {"assets": []}
     records = []
     records.extend(adapt_prl_assets(root, output))
     records.extend(adapt_ycb_assets(root, output))
     records.extend(adapt_robocasa_handles(root, output))
-    (root / "adapted_catalog.json").write_text(
-        json.dumps({"format_version": 1, "assets": records}, indent=2) + "\n",
+    merged = {record["id"]: record for record in previous["assets"]}
+    for record in records:
+        merged[record["id"]] = {**merged.get(record["id"], {}), **record}
+    catalog_path.write_text(
+        json.dumps({"format_version": 1, "assets": list(merged.values())}, indent=2) + "\n",
         encoding="utf-8",
     )
     print(f"Adapted {len(records)} assets into {output}")

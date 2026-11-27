@@ -1,8 +1,8 @@
 {
   "format_version": 1,
   "summary": {
-    "ready_mjcf_assets": 65,
-    "external_adapted_assets": 41,
+    "ready_mjcf_assets": 66,
+    "external_adapted_assets": 60,
     "generated_parametric_assets": 6,
     "perturbation_directions_covered": 41
   },
@@ -172,19 +172,6 @@
       "id": "prl/fuze_bottle",
       "format": "mjcf",
       "path": "adapted/prl_objects/fuze_bottle/fuze_bottle.xml",
-      "source_asset": "vendor/prl_assets/src/prl_assets/objects/fuze_bottle",
-      "license": "MIT",
-      "dimensions_m": [
-        0.073,
-        0.073,
-        0.215
-      ],
-      "readiness": "ready_mjcf"
-    },
-    {
-      "id": "prl/fuze_bottle_fitted_collision",
-      "format": "mjcf",
-      "path": "adapted/prl_objects/fuze_bottle_fitted_collision/fuze_bottle_fitted_collision.xml",
       "source_asset": "vendor/prl_assets/src/prl_assets/objects/fuze_bottle",
       "license": "MIT",
       "dimensions_m": [
@@ -640,121 +627,15 @@
       "readiness": "ready_mjcf"
     },
     {
-      "id": "generated/barrier_panel",
+      "id": "prl/fuze_bottle_fitted_collision",
       "format": "mjcf",
-      "path": "generated/barrier_panel/barrier_panel.xml",
-      "source_asset": "scripts/generate_perturbation_primitives.py",
+      "path": "adapted/prl_objects/fuze_bottle_fitted_collision/fuze_bottle_fitted_collision.xml",
+      "source_asset": "vendor/prl_assets/src/prl_assets/objects/fuze_bottle",
       "license": "MIT",
-      "parameters": {
-        "half_extents": [
-          0.08,
-          0.008,
-          0.1
-        ]
-      },
-      "perturbations": [
-        "S05",
-        "S12",
-        "D05"
-      ],
-      "readiness": "ready_mjcf"
-    },
-    {
-      "id": "generated/occlusion_screen",
-      "format": "mjcf",
-      "path": "generated/occlusion_screen/occlusion_screen.xml",
-      "source_asset": "scripts/generate_perturbation_primitives.py",
-      "license": "MIT",
-      "parameters": {
-        "half_extents": [
-          0.06,
-          0.003,
-          0.08
-        ]
-      },
-      "perturbations": [
-        "S12",
-        "D04"
-      ],
-      "readiness": "ready_mjcf"
-    },
-    {
-      "id": "generated/opening_frame",
-      "format": "mjcf",
-      "path": "generated/opening_frame/opening_frame.xml",
-      "source_asset": "scripts/generate_perturbation_primitives.py",
-      "license": "MIT",
-      "parameters": {
-        "inner_half_width": 0.06,
-        "inner_half_height": 0.06,
-        "bar_half_thickness": 0.006,
-        "depth_half_extent": 0.012
-      },
-      "perturbations": [
-        "S05",
-        "S07",
-        "S09",
-        "D05"
-      ],
-      "readiness": "ready_mjcf"
-    },
-    {
-      "id": "generated/slotted_receiver",
-      "format": "mjcf",
-      "path": "generated/slotted_receiver/slotted_receiver.xml",
-      "source_asset": "scripts/generate_perturbation_primitives.py",
-      "license": "MIT",
-      "parameters": {
-        "inner_half_width": 0.036,
-        "inner_half_depth": 0.045,
-        "wall_thickness": 0.004,
-        "wall_height": 0.055
-      },
-      "perturbations": [
-        "S07",
-        "S09",
-        "D03"
-      ],
-      "readiness": "ready_mjcf"
-    },
-    {
-      "id": "generated/support_riser",
-      "format": "mjcf",
-      "path": "generated/support_riser/support_riser.xml",
-      "source_asset": "scripts/generate_perturbation_primitives.py",
-      "license": "MIT",
-      "parameters": {
-        "half_extents": [
-          0.1,
-          0.1,
-          0.025
-        ]
-      },
-      "perturbations": [
-        "S03"
-      ],
-      "readiness": "ready_mjcf"
-    },
-    {
-      "id": "generated/support_riser_wide_top",
-      "format": "mjcf",
-      "path": "generated/support_riser_wide_top/support_riser_wide_top.xml",
-      "source_asset": "task-specific analytic MJCF",
-      "license": "MIT",
-      "parameters": {
-        "column_half_extents": [
-          0.035,
-          0.035,
-          0.0225
-        ],
-        "deck_half_extents": [
-          0.075,
-          0.075,
-          0.0025
-        ]
-      },
-      "perturbations": [
-        "S03"
+      "dimensions_m": [
+        0.073,
+        0.073,
+        0.215
       ],
       "readiness": "ready_mjcf"
     },
@@ -978,6 +859,125 @@
         1
       ],
       "shape_description": "Original GitHub object_sim bowl; black material; unchanged visual and 12 collision meshes"
+    },
+    {
+      "id": "generated/barrier_panel",
+      "format": "mjcf",
+      "path": "generated/barrier_panel/barrier_panel.xml",
+      "source_asset": "scripts/generate_perturbation_primitives.py",
+      "license": "MIT",
+      "parameters": {
+        "half_extents": [
+          0.08,
+          0.008,
+          0.1
+        ]
+      },
+      "perturbations": [
+        "S05",
+        "S12",
+        "D05"
+      ],
+      "readiness": "ready_mjcf"
+    },
+    {
+      "id": "generated/occlusion_screen",
+      "format": "mjcf",
+      "path": "generated/occlusion_screen/occlusion_screen.xml",
+      "source_asset": "scripts/generate_perturbation_primitives.py",
+      "license": "MIT",
+      "parameters": {
+        "half_extents": [
+          0.06,
+          0.003,
+          0.08
+        ]
+      },
+      "perturbations": [
+        "S12",
+        "D04"
+      ],
+      "readiness": "ready_mjcf"
+    },
+    {
+      "id": "generated/opening_frame",
+      "format": "mjcf",
+      "path": "generated/opening_frame/opening_frame.xml",
+      "source_asset": "scripts/generate_perturbation_primitives.py",
+      "license": "MIT",
+      "parameters": {
+        "inner_half_width": 0.06,
+        "inner_half_height": 0.06,
+        "bar_half_thickness": 0.006,
+        "depth_half_extent": 0.012
+      },
+      "perturbations": [
+        "S05",
+        "S07",
+        "S09",
+        "D05"
+      ],
+      "readiness": "ready_mjcf"
+    },
+    {
+      "id": "generated/slotted_receiver",
+      "format": "mjcf",
+      "path": "generated/slotted_receiver/slotted_receiver.xml",
+      "source_asset": "scripts/generate_perturbation_primitives.py",
+      "license": "MIT",
+      "parameters": {
+        "inner_half_width": 0.036,
+        "inner_half_depth": 0.045,
+        "wall_thickness": 0.004,
+        "wall_height": 0.055
+      },
+      "perturbations": [
+        "S07",
+        "S09",
+        "D03"
+      ],
+      "readiness": "ready_mjcf"
+    },
+    {
+      "id": "generated/support_riser",
+      "format": "mjcf",
+      "path": "generated/support_riser/support_riser.xml",
+      "source_asset": "scripts/generate_perturbation_primitives.py",
+      "license": "MIT",
+      "parameters": {
+        "half_extents": [
+          0.1,
+          0.1,
+          0.025
+        ]
+      },
+      "perturbations": [
+        "S03"
+      ],
+      "readiness": "ready_mjcf"
+    },
+    {
+      "id": "generated/support_riser_wide_top",
+      "format": "mjcf",
+      "path": "generated/support_riser_wide_top/support_riser_wide_top.xml",
+      "source_asset": "task-specific analytic MJCF",
+      "license": "MIT",
+      "parameters": {
+        "column_half_extents": [
+          0.035,
+          0.035,
+          0.0225
+        ],
+        "deck_half_extents": [
+          0.075,
+          0.075,
+          0.0025
+        ]
+      },
+      "perturbations": [
+        "S03"
+      ],
+      "readiness": "ready_mjcf"
     }
   ],
   "perturbation_coverage": [

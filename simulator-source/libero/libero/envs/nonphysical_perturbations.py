@@ -705,7 +705,9 @@ def build_execution_plan(
                 )
         else:
             count = 1
-        if case_id == "S06" and count:
+        if case_id == "S06" and count and (
+            schema_version >= 6 or _param_bool(params, "task_local_geometry_repair", False)
+        ):
             target = _name_tuple(fields.get("targets"))[0]
             expected_class = target.rsplit("_", 1)[0]
             asset_metadata = asset_index.get(str(suite_default[0]).casefold(), {})

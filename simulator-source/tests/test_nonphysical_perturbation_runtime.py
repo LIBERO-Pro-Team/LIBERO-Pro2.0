@@ -464,7 +464,10 @@ class SceneInjectionTests(unittest.TestCase):
                 )
 
         cabinet = Cabinet()
-        plan = self._plan("libero_goal", "S07")
+        path = next((PUBLISHED_BDDL_ROOT / "libero_goal" / "01_static").glob(
+            "S07__open_the_middle_drawer_of_the_cabinet.bddl"
+        ))
+        plan = RUNTIME.build_execution_plan(PARSER.parse_bddl_perturbation_config(path), ASSET_ROOT)
         plan = replace(plan, targets=("cabinet",))
         RUNTIME.apply_precompile_geometry({}, {"cabinet": cabinet}, plan)
         size = np.fromstring(cabinet.worldbody.find(".//geom").get("size"), sep=" ")
@@ -489,7 +492,11 @@ class SceneInjectionTests(unittest.TestCase):
                 return self.compiled
 
         cabinet = Cabinet()
-        plan = replace(self._plan("libero_goal", "S07"), targets=("cabinet",))
+        path = next((PUBLISHED_BDDL_ROOT / "libero_goal" / "01_static").glob(
+            "S07__open_the_middle_drawer_of_the_cabinet.bddl"
+        ))
+        plan = RUNTIME.build_execution_plan(PARSER.parse_bddl_perturbation_config(path), ASSET_ROOT)
+        plan = replace(plan, targets=("cabinet",))
         RUNTIME.apply_precompile_geometry({}, {"cabinet": cabinet}, plan)
         for root in (cabinet.worldbody, cabinet.compiled):
             np.testing.assert_allclose(

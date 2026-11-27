@@ -107,7 +107,7 @@ COVERAGE = (
     coverage(
         "S03",
         "parametric_asset",
-        asset_ids=("generated/support_riser",),
+        asset_ids=("generated/support_riser", "generated/support_riser_wide_top"),
         note="Vary support or receiver height with collision geometry enabled.",
     ),
     coverage("S04", "runtime_state", note="Change target-receiver relative layout with existing task bodies."),
@@ -236,7 +236,9 @@ def generated_assets(root: Path) -> list[dict]:
                 "id": f"generated/{name}",
                 "format": "mjcf",
                 "path": xml_path.relative_to(root).as_posix(),
-                "source_asset": "scripts/generate_perturbation_primitives.py",
+                "source_asset": metadata.get(
+                    "source_asset", "scripts/generate_perturbation_primitives.py"
+                ),
                 "license": "MIT",
                 "parameters": metadata["parameters"],
                 "perturbations": metadata["perturbations"],
@@ -254,9 +256,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def main() -> None:
-    args = parse_args()
-    root = args.root.resolve()
+def build_catalog(root: Path) -> dict:
     vendor_manifest = json.loads(
         (root / "vendor_manifest.json").read_text(encoding="utf-8")
     )
@@ -264,7 +264,7 @@ def main() -> None:
         (root / "adapted_catalog.json").read_text(encoding="utf-8")
     )
     assets = adapted_catalog["assets"] + generated_assets(root)
-    catalog = {
+    return {
         "format_version": 1,
         "summary": {
             "ready_mjcf_assets": len(assets),
@@ -282,11 +282,17 @@ def main() -> None:
         "assets": assets,
         "perturbation_coverage": list(COVERAGE),
     }
+
+
+def main() -> None:
+    args = parse_args()
+    root = args.root.resolve()
+    catalog = build_catalog(root)
     destination = root / "asset_catalog.json"
     with destination.open("w", encoding="utf-8", newline="\n") as stream:
         stream.write(json.dumps(catalog, indent=2) + "\n")
     print(
-        f"Cataloged {len(assets)} ready assets and {len(COVERAGE)} perturbations in {destination}"
+        f"Cataloged {len(catalog['assets'])} ready assets and {len(COVERAGE)} perturbations in {destination}"
     )
 
 
