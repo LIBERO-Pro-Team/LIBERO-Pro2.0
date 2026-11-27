@@ -81,8 +81,7 @@
   ],
   "overrides": [
     {
-      "file": "libero_goal/01_static/S06__put_the_wine_bottle_on_the_rack.bddl",
-      "reason": "2026-11-26: use the same-class wine bottle after semantic validation became mandatory; remaining frozen fields retained."
+      "file": "libero_goal/01_static/S06__put_the_wine_bottle_on_the_rack.bddl"
     }
   ]
 }
