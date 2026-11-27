@@ -75,7 +75,7 @@ For concurrent policy processes, configure `LIBERO_REMOTE_MAX_SESSIONS` and `LIB
 
 `service-source/assets/task_manifest.json` lists 1,688 BDDL files: 40 BASE, 863 static and 785 dynamic. The complete catalogue is provided for compatibility; held-out evaluation is selected by `--split test`, not by training on these task definitions. The split file contains train 1,349 (32 BASE + 1,317 shifted) and test 339 (8 BASE + 331 shifted). Held-out zero-based base task IDs are Spatial 0/8, Object 1/8, Goal 3/6, LIBERO-10 5/8.
 
-Historical path suffix `1680` and manifest version `1706` are identifiers, not current counts. Internal D20/D21 correspond to paper D19/D20. Do not silently rename runtime IDs when reproducing evaluation.
+Historical path suffix `1680` and manifest version `1706` are identifiers, not current counts. Published dynamic case IDs run from D01 to D20.
 
 Training HDF5 and trajectory metadata are in https://huggingface.co/datasets/zhouxueyang/LIBERO-Pro2.0-Train and are not required to evaluate a pretrained policy. Official model checkpoints remain in their respective model repositories.
 

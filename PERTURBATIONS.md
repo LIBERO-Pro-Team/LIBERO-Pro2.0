@@ -48,9 +48,7 @@
 
 ---
 
-## Dynamic Perturbations (D01–D21; 21 identifiers including deleted D19)
-
-The table retains the runtime identifiers, including the deleted D19 entry, for reference.
+## Dynamic Perturbations (D01–D20)
 
 | Case | Mechanism | Operator / Variant / Trigger | Description |
 |:----:|:----------|:------------------------------|:------------|
@@ -72,13 +70,12 @@ The table retains the runtime identifiers, including the deleted D19 entry, for 
 | **D16** | action_takeover | state_or_language_event / `bounded_action_takeover_or_reachable_state_offset` / trigger: **task_phase** | Apply bounded action takeover or a reachable state offset without physical contact, for approximately 6 steps. |
 | **D17** | state_event | state_or_language_event / `grasp_failure_result` / trigger: **grasp_attempt** | Simulate a failed grasp: on a grasp attempt detected by closing plus contact, release or retract the object from the gripper, with an approximately 40-step failure window. |
 | **D18** | state_event | state_or_language_event / `reachable_collision_free_drop_state` / trigger: **transport** | Cause a **reachable, collision-free object drop** during transport while keeping recovery possible. |
-| **D19 (Deleted)** | state_event | state_or_language_event / `misplace_partial_insert_or_wrong_receiver_result` / trigger: **place_attempt** | Introduce **misplacement, partial insertion, or placement into the wrong receiver**, while keeping correction possible. |
-| **D20** | robot_state | pose_transform / `collision_induced_reachable_joint_displacement` / trigger: **robot_in_motion** | Apply collision-induced reachable joint displacement while the robot moves, triggered by end-effector displacement and action norm. Constraints: single_trigger/joint_limits/collision_free/no_self_collision/workspace_clearance; introduced in scheme v5. |
-| **D21** | language | state_or_language_event / `equivalent_restatement_or_clarification` / trigger: **task_phase** | **Restate or clarify** the instruction during execution while preserving its goal semantics. |
+| **D19** | robot_state | pose_transform / `collision_induced_reachable_joint_displacement` / trigger: **robot_in_motion** | Apply collision-induced reachable joint displacement while the robot moves, triggered by end-effector displacement and action norm. Constraints: single_trigger/joint_limits/collision_free/no_self_collision/workspace_clearance; introduced in scheme v5. |
+| **D20** | language | state_or_language_event / `equivalent_restatement_or_clarification` / trigger: **task_phase** | **Restate or clarify** the instruction during execution while preserving its goal semantics. |
 
 ---
 
 ### Notes
 
 - The default dynamic **event window is approximately 24 steps** (`EVENT_START=48` to `EVENT_END=72`). Case-specific overrides include D14=24, D16=6, D17=40, and D15 as determined by `chunk_size`/`stale_chunk_steps`.
-- Displacement-based dynamic perturbations (D01/D02/D06/D18/D19) **teleport objects** after collision checks through `_safe_offset_pose`. D17 is a `grasp_failure` state event; D07/D09 restore camera/lighting snapshots at the end of the window.
+- Displacement-based dynamic perturbations (D01/D02/D06/D18) **teleport objects** after collision checks through `_safe_offset_pose`. D17 is a `grasp_failure` state event; D07/D09 restore camera/lighting snapshots at the end of the window.

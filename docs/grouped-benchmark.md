@@ -3,7 +3,7 @@
 ## Train/test split
 
 `assets/benchmark_split_v1.json` defines the versioned train/test boundary by `(suite, base_task_id)`.
-All `BASE`, `S01-S22`, `D01-D18`, `D20`, and `D21` instances of a base task follow that task's split;
+All `BASE`, `S01-S22`, and `D01-D20` instances of a base task follow that task's split;
 they must not cross split boundaries. The current main branch contains 1349 training instances and
 339 test instances, including 32/8 BASE instances, respectively.
 Use `--split test` for evaluation and `--split train` for training rollouts. Combine these with
