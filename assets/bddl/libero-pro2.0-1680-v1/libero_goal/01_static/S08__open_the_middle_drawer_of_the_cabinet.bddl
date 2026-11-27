@@ -217,6 +217,11 @@
         (:targets wooden_cabinet_1)
         (:variant scale_or_aspect_ratio)
         (:params
+          (:task_local_geometry_repair true)
+          (:retry_placement_sampling true)
+          (:scale_rotated_boxes_in_body_axes true)
+          (:initial_closed_region_endpoint true)
+          (:initial_closed_regions wooden_cabinet_1_top_region wooden_cabinet_1_middle_region wooden_cabinet_1_bottom_region)
           (:interaction_mode articulation)
           (:geometry_factors 1.30 0.76 1.0)
           (:scale_compiled_geometry true)

@@ -213,7 +213,11 @@ class SchemaExecutionPlanTests(unittest.TestCase):
         plan = RUNTIME.build_execution_plan(config, ASSET_ROOT)
 
         self.assertEqual(plan.case_id, "S06")
-        self.assertEqual([asset.asset_id for asset in plan.assets], ["ycb/YcbTomatoSoupCan"])
+        self.assertEqual([asset.asset_id for asset in plan.assets], ["same_class/alphabet_soup"])
+        lowercase_asset = RUNTIME._resolve_asset(
+            "ycb/ycbtomatosoupcan", ASSET_ROOT, RUNTIME._asset_index(ASSET_ROOT), staged=False
+        )
+        self.assertEqual(lowercase_asset.asset_id, "ycb/YcbTomatoSoupCan")
         self.assertTrue(plan.assets[0].xml_path.is_file())
 
     def test_all_published_bddls_resolve_to_an_executable_case(self):
@@ -435,7 +439,7 @@ class SceneInjectionTests(unittest.TestCase):
             assets=(),
             params={
                 "geometry_factors": (1.0, 0.82, 1.05),
-                "goal_region_scale": (1.0, 0.82, 1.05),
+                "goal_region_scale": (0.5, 0.6, 0.7),
             },
         )
 
@@ -447,7 +451,54 @@ class SceneInjectionTests(unittest.TestCase):
         )
         np.testing.assert_allclose(
             np.fromstring(receiver.worldbody.find(".//site").get("size"), sep=" "),
-            [0.08, 0.0656, 0.105],
+            [0.04, 0.048, 0.07],
+        )
+
+    def test_s07_scales_rotated_drawer_boxes_in_cabinet_axes(self):
+        class Cabinet:
+            def __init__(self):
+                self.worldbody = ET.fromstring(
+                    '<worldbody><body><geom type="box" size="0.004 0.08 0.107" '
+                    'quat="0.7071067811865476 0 0.7071067811865476 0" />'
+                    '</body></worldbody>'
+                )
+
+        cabinet = Cabinet()
+        plan = self._plan("libero_goal", "S07")
+        plan = replace(plan, targets=("cabinet",))
+        RUNTIME.apply_precompile_geometry({}, {"cabinet": cabinet}, plan)
+        size = np.fromstring(cabinet.worldbody.find(".//geom").get("size"), sep=" ")
+        # A local Z axis is cabinet X after the 90-degree rotation. It must
+        # retain its width, rather than grow into the cabinet side walls.
+        np.testing.assert_allclose(size, [0.004 * 1.2, 0.08 * 0.64, 0.107])
+
+    def test_s07_scales_joint_ranges_in_the_compiled_body_too(self):
+        class Cabinet:
+            def __init__(self):
+                self.worldbody = ET.fromstring(
+                    '<worldbody><body><joint type="slide" range="-0.16 0.01" />'
+                    '<geom type="box" size="0.004 0.08 0.107" />'
+                    '</body></worldbody>'
+                )
+                self.compiled = ET.fromstring(ET.tostring(self.worldbody.find("body")))
+                self.object_properties = {
+                    "articulation": {"default_open_ranges": [-0.16, -0.14]}
+                }
+
+            def get_obj(self):
+                return self.compiled
+
+        cabinet = Cabinet()
+        plan = replace(self._plan("libero_goal", "S07"), targets=("cabinet",))
+        RUNTIME.apply_precompile_geometry({}, {"cabinet": cabinet}, plan)
+        for root in (cabinet.worldbody, cabinet.compiled):
+            np.testing.assert_allclose(
+                np.fromstring(root.find(".//joint").get("range"), sep=" "),
+                [-0.1024, 0.0064],
+            )
+        np.testing.assert_allclose(
+            cabinet.object_properties["articulation"]["default_open_ranges"],
+            [-0.1024, -0.0896],
         )
 
     @staticmethod

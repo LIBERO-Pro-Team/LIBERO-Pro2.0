@@ -435,7 +435,7 @@
         (:params
           (:interaction_mode articulation)
           (:event_duration_steps 36)
-          (:freeze_modalities rgb)
+          (:freeze_modalities all)
           (:trigger_anchor wooden_cabinet_1_middle_region)
           (:trigger_distance_m 0.20)
         )

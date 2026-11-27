@@ -1,0 +1,62 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="porcelain_mug">
+  <asset>
+    <texture file="../../../../turbosquid_objects/white_porcelain_mug/porcelain_mug_texture.png" name="tex-porcelain_mug" type="2d" />
+    <material name="porcelain_mug" reflectance="0.5" texrepeat="1 1" texture="tex-porcelain_mug" texuniform="false" />
+    <mesh file="porcelain_mug_vis.msh" name="porcelain_mug_vis" scale="1 1 1" />
+    <mesh name="shape_collision_1" file="collision_1.msh" />
+    <mesh name="shape_collision_2" file="collision_2.msh" />
+    <mesh name="shape_collision_3" file="collision_3.msh" />
+    <mesh name="shape_collision_4" file="collision_4.msh" />
+    <mesh name="shape_collision_5" file="collision_5.msh" />
+    <mesh name="shape_collision_6" file="collision_6.msh" />
+    <mesh name="shape_collision_7" file="collision_7.msh" />
+    <mesh name="shape_collision_8" file="collision_8.msh" />
+    <mesh name="shape_collision_9" file="collision_9.msh" />
+    <mesh name="shape_collision_10" file="collision_10.msh" />
+    <mesh name="shape_collision_11" file="collision_11.msh" />
+    <mesh name="shape_collision_12" file="collision_12.msh" />
+    <mesh name="shape_collision_13" file="collision_13.msh" />
+    <mesh name="shape_collision_14" file="collision_14.msh" />
+    <mesh name="shape_collision_15" file="collision_15.msh" />
+    <mesh name="shape_collision_16" file="collision_16.msh" />
+    <mesh name="shape_collision_17" file="collision_17.msh" />
+    <mesh name="shape_collision_18" file="collision_18.msh" />
+    <mesh name="shape_collision_19" file="collision_19.msh" />
+    <mesh name="shape_collision_20" file="collision_20.msh" />
+    <mesh name="shape_collision_21" file="collision_21.msh" />
+    <mesh name="shape_collision_22" file="collision_22.msh" />
+  </asset>
+  <worldbody>
+    <body>
+      <body name="object">
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" mesh="porcelain_mug_vis" conaffinity="0" contype="0" group="1" material="porcelain_mug" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_1" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_2" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_3" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_4" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_5" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_6" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_7" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_8" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_9" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_10" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_11" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_12" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_13" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_14" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_15" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_16" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_17" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_18" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_19" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_20" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_21" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0.3" mesh="shape_collision_22" />
+      </body>
+      <site rgba="0 0 0 0" size="0.005" pos="-7.31422931e-05 -0.000492072972 -0.0564003" name="bottom_site" />
+      <site rgba="0 0 0 0" size="0.005" pos="-4.94087693e-05 -0.000332403032 0.0375997" name="top_site" />
+      <site rgba="0 0 0 0" size="0.005" pos="0.0178121492 0.0173932355 -2.99999992e-07" name="horizontal_radius_site" />
+    </body>
+  </worldbody>
+</mujoco>

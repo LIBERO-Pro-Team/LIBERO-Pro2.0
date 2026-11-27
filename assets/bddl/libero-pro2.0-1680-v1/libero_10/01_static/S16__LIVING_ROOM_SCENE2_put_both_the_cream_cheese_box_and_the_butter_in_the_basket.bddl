@@ -294,6 +294,10 @@
         (:targets agentview robot0_eye_in_hand)
         (:variant intrinsics_fov_resolution_crop_or_distortion)
         (:params
+          (:distortion_strength 0.04)
+          (:crop_ratio 0.04)
+          (:image_shift_xy 0.1 -0.1)
+          (:fov_scale 1.35)
           (:interaction_mode placement)
         )
       )

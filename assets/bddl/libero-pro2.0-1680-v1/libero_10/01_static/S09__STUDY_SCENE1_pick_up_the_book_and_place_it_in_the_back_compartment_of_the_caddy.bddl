@@ -187,9 +187,11 @@
         (:variant container_opening_clearance_and_pose_coupling)
         (:constraints real_collision_geometry full_containment positive_clearance insertion_depth)
         (:params
+          (:task_local_geometry_repair true)
+          (:retry_placement_sampling true)
           (:interaction_mode placement)
-          (:target_geometry_factors 1.2 1.2 1.2)
-          (:receiver_geometry_factors 0.8 0.8 0.8)
+          (:target_geometry_factors 1.05 1.05 1.0)
+          (:receiver_geometry_factors 0.95 0.95 1.0)
         )
       )
       (S10

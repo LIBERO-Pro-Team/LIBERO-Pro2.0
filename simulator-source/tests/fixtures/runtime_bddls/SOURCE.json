@@ -78,5 +78,11 @@
       "file": "libero_spatial/01_static/S11__pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate.bddl",
       "source": "assets/bddl/libero-pro2.0-1680-v1/libero_spatial/01_static/S11__pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate.bddl"
     }
+  ],
+  "overrides": [
+    {
+      "file": "libero_goal/01_static/S06__put_the_wine_bottle_on_the_rack.bddl",
+      "reason": "2026-11-26: use the same-class wine bottle after semantic validation became mandatory; remaining frozen fields retained."
+    }
   ]
 }

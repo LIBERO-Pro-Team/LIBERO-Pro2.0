@@ -230,6 +230,10 @@
         (:variant container_opening_clearance_and_pose_coupling)
         (:constraints real_collision_geometry full_containment positive_clearance insertion_depth)
         (:params
+          (:task_local_geometry_repair true)
+          (:retry_placement_sampling true)
+          (:articulation_joint_range_scale 0.8)
+          (:scale_rotated_boxes_in_body_axes true)
           (:interaction_mode placement)
           (:target_geometry_factors 1.0 1.0 1.0)
           (:receiver_geometry_factors 0.8 0.8 1.0)

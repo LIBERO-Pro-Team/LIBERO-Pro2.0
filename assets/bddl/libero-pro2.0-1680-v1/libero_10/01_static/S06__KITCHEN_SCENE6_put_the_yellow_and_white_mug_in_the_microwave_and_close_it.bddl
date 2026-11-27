@@ -154,10 +154,15 @@
         (:targets white_yellow_mug_1)
         (:variant same_class_or_unseen_instance)
         (:params
-          (:interaction_mode placement)
-          (:asset_id prl/plastic_glass)
-          (:asset_scale 0.7)
+          (:task_local_geometry_repair true)
+          (:retry_placement_sampling true)
           (:grounded_replacement true)
+          (:asset_axis_scale 1 1 0.7994)
+          (:fixture_geometry_factors 1 1 1)
+          (:sampler_compatible true)
+          (:interaction_mode placement)
+          (:asset_id same_class/white_yellow_mug)
+          (:asset_scale 1.0)
         )
       )
       (S07

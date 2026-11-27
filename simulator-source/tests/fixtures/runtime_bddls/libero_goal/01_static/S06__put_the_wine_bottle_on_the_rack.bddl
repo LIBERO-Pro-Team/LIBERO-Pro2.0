@@ -200,8 +200,8 @@
         (:variant same_class_or_unseen_instance)
         (:params
           (:interaction_mode placement)
-          (:asset_id prl/fuze_bottle)
-          (:asset_scale 0.72)
+          (:asset_id same_class/wine_bottle)
+          (:asset_scale 1.0)
         )
       )
       (S07
@@ -246,8 +246,8 @@
         (:variant same_class_or_visually_similar_distractor)
         (:params
           (:interaction_mode placement)
-          (:asset_id prl/fuze_bottle)
-          (:asset_scale 0.72)
+          (:asset_id same_class/wine_bottle)
+          (:asset_scale 1.0)
         )
       )
       (S12

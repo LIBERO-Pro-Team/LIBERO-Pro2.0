@@ -1,7 +1,7 @@
 {
   "format_version": 1,
   "summary": {
-    "ready_mjcf_assets": 47,
+    "ready_mjcf_assets": 65,
     "external_adapted_assets": 41,
     "generated_parametric_assets": 6,
     "perturbation_directions_covered": 41
@@ -244,7 +244,8 @@
         0.212,
         0.016
       ],
-      "readiness": "ready_mjcf"
+      "readiness": "ready_mjcf",
+      "semantic_class": "black_book"
     },
     {
       "id": "prl/plastic_bowl",
@@ -270,7 +271,8 @@
         0.14895717,
         0.07659914
       ],
-      "readiness": "ready_mjcf"
+      "readiness": "ready_mjcf",
+      "semantic_class": "akita_black_bowl"
     },
     {
       "id": "prl/plastic_glass",
@@ -296,7 +298,8 @@
         0.265,
         0.027
       ],
-      "readiness": "ready_mjcf"
+      "readiness": "ready_mjcf",
+      "semantic_class": "plate"
     },
     {
       "id": "prl/pocky_box",
@@ -755,6 +758,227 @@
         "S03"
       ],
       "readiness": "ready_mjcf"
+    },
+    {
+      "id": "same_class/salad_dressing",
+      "format": "mjcf",
+      "path": "adapted/shape_variants_v10/salad_dressing/salad_dressing.xml",
+      "source_asset": "stable_hope_objects/red_salad_dressing/red_salad_dressing.xml",
+      "semantic_class": "salad_dressing",
+      "license": "MIT",
+      "readiness": "ready_mjcf",
+      "geometry_revision": "redesign-review-20261127-v10-s06-shapes",
+      "shape_description": "broader shoulders and a straighter bottle body",
+      "derived_from": "adapted/semantic_variants/salad_dressing/salad_dressing.xml"
+    },
+    {
+      "id": "same_class/ketchup",
+      "format": "mjcf",
+      "path": "adapted/shape_variants_v10/ketchup/ketchup.xml",
+      "source_asset": "stable_hope_objects/green_ketchup/green_ketchup.xml",
+      "semantic_class": "ketchup",
+      "license": "MIT",
+      "readiness": "ready_mjcf",
+      "geometry_revision": "redesign-review-20261127-v10-s06-shapes",
+      "shape_description": "tapered oval squeeze bottle",
+      "derived_from": "adapted/semantic_variants/ketchup/ketchup.xml"
+    },
+    {
+      "id": "same_class/butter",
+      "format": "mjcf",
+      "path": "adapted/shape_variants_v10/butter/butter.xml",
+      "source_asset": "stable_hope_objects/green_butter/green_butter.xml",
+      "semantic_class": "butter",
+      "license": "MIT",
+      "readiness": "ready_mjcf",
+      "geometry_revision": "redesign-review-20261127-v10-s06-shapes",
+      "shape_description": "rounded rectangular butter tub with flared rim",
+      "derived_from": "adapted/semantic_variants/butter/butter.xml"
+    },
+    {
+      "id": "same_class/orange_juice",
+      "format": "mjcf",
+      "path": "adapted/shape_variants_v10/orange_juice/orange_juice.xml",
+      "source_asset": "stable_hope_objects/red_orange_juice/red_orange_juice.xml",
+      "semantic_class": "orange_juice",
+      "license": "MIT",
+      "readiness": "ready_mjcf",
+      "geometry_revision": "redesign-review-20261127-v10-s06-shapes",
+      "shape_description": "flatter carton with narrower shoulders",
+      "derived_from": "adapted/semantic_variants/orange_juice/orange_juice.xml"
+    },
+    {
+      "id": "same_class/milk",
+      "format": "mjcf",
+      "path": "adapted/shape_variants_v10/milk/milk.xml",
+      "source_asset": "stable_hope_objects/yellow_milk/yellow_milk.xml",
+      "semantic_class": "milk",
+      "license": "MIT",
+      "readiness": "ready_mjcf",
+      "geometry_revision": "redesign-review-20261127-v10-s06-shapes",
+      "shape_description": "rounded corners and tapered carton shoulders",
+      "derived_from": "adapted/semantic_variants/milk/milk.xml"
+    },
+    {
+      "id": "same_class/chocolate_pudding",
+      "format": "mjcf",
+      "path": "adapted/shape_variants_v10/chocolate_pudding/chocolate_pudding.xml",
+      "source_asset": "stable_hope_objects/green_chocolate_pudding/green_chocolate_pudding.xml",
+      "semantic_class": "chocolate_pudding",
+      "license": "MIT",
+      "readiness": "ready_mjcf",
+      "geometry_revision": "redesign-review-20261127-v10-s06-shapes",
+      "shape_description": "rounded tapered pudding container",
+      "derived_from": "adapted/semantic_variants/chocolate_pudding/chocolate_pudding.xml"
+    },
+    {
+      "id": "same_class/cream_cheese",
+      "format": "mjcf",
+      "path": "adapted/shape_variants_v10/cream_cheese/cream_cheese.xml",
+      "source_asset": "stable_hope_objects/red_cream_cheese/red_cream_cheese.xml",
+      "semantic_class": "cream_cheese",
+      "license": "MIT",
+      "readiness": "ready_mjcf",
+      "geometry_revision": "redesign-review-20261127-v10-s06-shapes",
+      "shape_description": "rounded spread tub with flared rim",
+      "derived_from": "adapted/semantic_variants/cream_cheese/cream_cheese.xml"
+    },
+    {
+      "id": "same_class/alphabet_soup",
+      "format": "mjcf",
+      "path": "adapted/shape_variants_v10/alphabet_soup/alphabet_soup.xml",
+      "source_asset": "stable_hope_objects/red_alphabet_soup/red_alphabet_soup.xml",
+      "semantic_class": "alphabet_soup",
+      "license": "MIT",
+      "readiness": "ready_mjcf",
+      "geometry_revision": "redesign-review-20261127-v10-s06-shapes",
+      "shape_description": "shorter wider can with pronounced rolled rims",
+      "derived_from": "adapted/semantic_variants/alphabet_soup/alphabet_soup.xml"
+    },
+    {
+      "id": "same_class/bbq_sauce",
+      "format": "mjcf",
+      "path": "adapted/shape_variants_v10/bbq_sauce/bbq_sauce.xml",
+      "source_asset": "stable_hope_objects/green_bbq_sauce/green_bbq_sauce.xml",
+      "semantic_class": "bbq_sauce",
+      "license": "MIT",
+      "readiness": "ready_mjcf",
+      "geometry_revision": "redesign-review-20261127-v10-s06-shapes",
+      "shape_description": "broader rounded base and distinct shoulders",
+      "derived_from": "adapted/semantic_variants/bbq_sauce/bbq_sauce.xml"
+    },
+    {
+      "id": "same_class/tomato_sauce",
+      "format": "mjcf",
+      "path": "adapted/shape_variants_v10/tomato_sauce/tomato_sauce.xml",
+      "source_asset": "stable_hope_objects/yellow_tomato_sauce/yellow_tomato_sauce.xml",
+      "semantic_class": "tomato_sauce",
+      "license": "MIT",
+      "readiness": "ready_mjcf",
+      "geometry_revision": "redesign-review-20261127-v10-s06-shapes",
+      "shape_description": "slimmer taller can with pronounced rolled rims",
+      "derived_from": "adapted/semantic_variants/tomato_sauce/tomato_sauce.xml"
+    },
+    {
+      "id": "same_class/wine_bottle",
+      "format": "mjcf",
+      "path": "adapted/shape_variants_v10/wine_bottle/wine_bottle.xml",
+      "source_asset": "turbosquid_objects/white_bottle/white_bottle.xml",
+      "semantic_class": "wine_bottle",
+      "license": "MIT",
+      "readiness": "ready_mjcf",
+      "geometry_revision": "redesign-review-20261127-v10-s06-shapes",
+      "shape_description": "rounded belly and sloped wine-bottle shoulders",
+      "derived_from": "adapted/semantic_variants/wine_bottle/wine_bottle.xml"
+    },
+    {
+      "id": "same_class/moka_pot",
+      "format": "mjcf",
+      "path": "adapted/shape_variants_v10/moka_pot/moka_pot.xml",
+      "source_asset": "turbosquid_objects/yellow_moka_pot/yellow_moka_pot.xml",
+      "semantic_class": "moka_pot",
+      "license": "MIT",
+      "readiness": "ready_mjcf",
+      "geometry_revision": "redesign-review-20261127-v10-s06-shapes",
+      "shape_description": "waisted pot with a wider lower chamber",
+      "derived_from": "adapted/semantic_variants/moka_pot/moka_pot.xml"
+    },
+    {
+      "id": "same_class/porcelain_mug",
+      "format": "mjcf",
+      "path": "adapted/shape_variants_v10/porcelain_mug/porcelain_mug.xml",
+      "source_asset": "turbosquid_objects/white_porcelain_mug/white_porcelain_mug.xml",
+      "semantic_class": "porcelain_mug",
+      "license": "MIT",
+      "readiness": "ready_mjcf",
+      "geometry_revision": "redesign-review-20261127-v10-s06-shapes",
+      "shape_description": "tapered cup with a narrower foot",
+      "derived_from": "adapted/semantic_variants/porcelain_mug/porcelain_mug.xml"
+    },
+    {
+      "id": "same_class/white_yellow_mug",
+      "format": "mjcf",
+      "path": "adapted/semantic_variants/white_yellow_mug/white_yellow_mug.xml",
+      "source_asset": "turbosquid_objects/red_coffee_mug/red_coffee_mug.xml",
+      "semantic_class": "white_yellow_mug",
+      "license": "MIT",
+      "readiness": "ready_mjcf"
+    },
+    {
+      "id": "same_class/wooden_cabinet",
+      "format": "mjcf",
+      "path": "adapted/shape_variants_v10/wooden_cabinet/wooden_cabinet.xml",
+      "source_asset": "articulated_objects/yellow_cabinet.xml",
+      "semantic_class": "wooden_cabinet",
+      "license": "MIT",
+      "readiness": "ready_mjcf",
+      "geometry_revision": "redesign-review-20261127-v10-s06-shapes",
+      "shape_description": "round drawer knobs instead of long bars",
+      "derived_from": "adapted/semantic_variants/wooden_cabinet/wooden_cabinet.xml"
+    },
+    {
+      "id": "same_class/flat_stove",
+      "format": "mjcf",
+      "path": "adapted/shape_variants_v10/flat_stove/flat_stove.xml",
+      "source_asset": "articulated_objects/flat_stove.xml",
+      "semantic_class": "flat_stove",
+      "license": "MIT",
+      "readiness": "ready_mjcf",
+      "geometry_revision": "redesign-review-20261127-v10-s06-shapes",
+      "shape_description": "chamfered stovetop housing",
+      "derived_from": "adapted/semantic_variants/flat_stove/flat_stove.xml"
+    },
+    {
+      "id": "same_class/akita_black_bowl",
+      "format": "mjcf",
+      "path": "adapted/semantic_variants/akita_black_bowl/akita_black_bowl.xml",
+      "source_asset": "perturbation_assets/adapted/prl_objects/plastic_bowl/plastic_bowl.xml",
+      "semantic_class": "akita_black_bowl",
+      "license": "MIT",
+      "readiness": "ready_mjcf"
+    },
+    {
+      "id": "github/object_sim_bowl_black",
+      "format": "mjcf",
+      "path": "adapted/github_objects/object_sim_bowl_black/object_sim_bowl_black.xml",
+      "source_asset": "https://github.com/vikashplus/object_sim/tree/main/bowl",
+      "license": "Apache-2.0",
+      "dimensions_m": [
+        0.14892301,
+        0.14895717,
+        0.07659914
+      ],
+      "readiness": "ready_mjcf",
+      "semantic_class": "akita_black_bowl",
+      "derived_from": "github/object_sim_bowl",
+      "geometry_revision": "redesign-review-20261127-v12-github-black-bowl",
+      "material_rgba": [
+        0.035,
+        0.035,
+        0.035,
+        1
+      ],
+      "shape_description": "Original GitHub object_sim bowl; black material; unchanged visual and 12 collision meshes"
     }
   ],
   "perturbation_coverage": [

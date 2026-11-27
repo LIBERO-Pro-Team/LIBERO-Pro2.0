@@ -218,6 +218,9 @@
         (:targets akita_black_bowl_1)
         (:variant scale_or_aspect_ratio)
         (:params
+          (:task_local_geometry_repair true)
+          (:retry_placement_sampling true)
+          (:repair_initial_table_support true)
           (:interaction_mode placement)
           (:geometry_factors 1.28 1.28 0.72)
         )

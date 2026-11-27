@@ -1,6 +1,6 @@
 (define (problem LIBERO_Tabletop_Manipulation)
   (:domain robosuite)
-  (:language Put the bowl on the top of the drawer)
+  (:language put the black bowl on top of the cabinet)
     (:regions
       (plate_region
           (:target main_table)
@@ -227,6 +227,8 @@
         (:variant container_opening_clearance_and_pose_coupling)
         (:constraints real_collision_geometry full_containment positive_clearance insertion_depth)
         (:params
+          (:task_local_geometry_repair true)
+          (:retry_placement_sampling true)
           (:interaction_mode placement)
           (:target_geometry_factors 1.08 1.08 1.08)
           (:receiver_geometry_factors 0.90 0.90 1.0)

@@ -416,6 +416,7 @@
         (:trigger task_phase)
         (:variant transient_latency_spike)
         (:params
+          (:event_duration_steps 36)
           (:interaction_mode placement)
           (:delay_steps 10)
         )

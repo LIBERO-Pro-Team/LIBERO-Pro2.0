@@ -221,6 +221,8 @@
         (:targets agentview robot0_eye_in_hand)
         (:variant fixed_extrinsics_or_cross_camera_calibration)
         (:params
+          (:camera_rotation_rpy 0 0 0)
+          (:camera_offset_xyz 0.1 -0.1 0.07)
           (:interaction_mode placement)
         )
       )

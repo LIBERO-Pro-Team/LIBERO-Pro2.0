@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="bbq_sauce">
+  <asset>
+    <texture file="../../../../stable_hope_objects/green_bbq_sauce/texture_map.png" name="tex-bbq_sauce" type="2d" />
+    <material name="bbq_sauce" reflectance="0.5" texrepeat="1 1" texture="tex-bbq_sauce" texuniform="false" />
+    <mesh file="bbq_sauce_vis.msh" name="bbq_sauce_vis" scale="1 1 1" />
+    <mesh name="shape_collision_1" file="collision_1.msh" />
+    <mesh name="shape_collision_2" file="collision_2.msh" />
+    <mesh name="shape_collision_3" file="collision_3.msh" />
+  </asset>
+  <worldbody>
+    <body>
+      <body name="object">
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" mesh="bbq_sauce_vis" conaffinity="0" contype="0" group="1" material="bbq_sauce" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0." mesh="shape_collision_1" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0." mesh="shape_collision_2" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.8 0.8 0.8 0." mesh="shape_collision_3" />
+      </body>
+      <site rgba="0 0 0 0" size="0.005" pos="0 1.75262568e-09 -0.059884266" name="bottom_site" />
+      <site rgba="0 0 0 0" size="0.005" pos="0 1.75262568e-09 0.055315734" name="top_site" />
+      <site rgba="0 0 0 0" size="0.005" pos="0.0184275 0.016847999 -0.00228426602" name="horizontal_radius_site" />
+    </body>
+  </worldbody>
+</mujoco>

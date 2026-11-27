@@ -48,7 +48,7 @@ def _merge_state_axis(incoming, current, inserted_ranges):
 
 
 def _task_compatible_init_state(env, mujoco_state):
-    """Merge task-local injected free joints into a BASE init state."""
+    """Merge task-local injected joints into a BASE init state."""
 
     asset_names = _task_movable_asset_names(env)
     if not asset_names:
@@ -60,6 +60,10 @@ def _task_compatible_init_state(env, mujoco_state):
         return mujoco_state
 
     free_joints = []
+    inserted_joints = []
+    restore_articulation = bool(
+        env.perturbation_plan.params.get("restore_articulated_asset_joints", False)
+    )
     for asset_name in asset_names:
         scene_object = getattr(env, "objects_dict", {}).get(asset_name)
         for joint in list(getattr(scene_object, "joints", []) or []):
@@ -69,16 +73,29 @@ def _task_compatible_init_state(env, mujoco_state):
                 continue
             if int(env.sim.model.jnt_type[joint_id]) == 0:
                 free_joints.append(joint_id)
+                inserted_joints.append(joint_id)
+            elif restore_articulation:
+                inserted_joints.append(joint_id)
     free_joints = sorted(set(free_joints))
     if len(free_joints) != len(asset_names):
         raise ValueError(
             "Each movable injected asset must compile with exactly one free joint"
         )
 
+    inserted_joints = sorted(set(inserted_joints))
+    joint_widths = {0: (7, 6), 1: (4, 3), 2: (1, 1), 3: (1, 1)}
+    qpos_ranges = [
+        (int(env.sim.model.jnt_qposadr[j]), joint_widths[int(env.sim.model.jnt_type[j])][0])
+        for j in inserted_joints
+    ]
+    qvel_ranges = [
+        (int(env.sim.model.jnt_dofadr[j]), joint_widths[int(env.sim.model.jnt_type[j])][1])
+        for j in inserted_joints
+    ]
     new_nq = int(env.sim.model.nq)
     new_nv = int(env.sim.model.nv)
-    old_nq = new_nq - 7 * len(free_joints)
-    old_nv = new_nv - 6 * len(free_joints)
+    old_nq = new_nq - sum(width for _, width in qpos_ranges)
+    old_nv = new_nv - sum(width for _, width in qvel_ranges)
     old_tail = 1 + old_nq + old_nv
     new_tail = 1 + new_nq + new_nv
     if (
@@ -87,7 +104,7 @@ def _task_compatible_init_state(env, mujoco_state):
         or incoming.size - old_tail != current.size - new_tail
     ):
         raise ValueError(
-            "Movable injected asset init state must differ only by its free joints"
+            "Movable injected asset init state must differ only by its injected joints"
         )
 
     merged = current.copy()
@@ -97,10 +114,7 @@ def _task_compatible_init_state(env, mujoco_state):
     merged[1 : 1 + new_nq] = _merge_state_axis(
         old_qpos,
         current_qpos,
-        sorted(
-            (int(env.sim.model.jnt_qposadr[joint_id]), 7)
-            for joint_id in free_joints
-        ),
+        sorted(qpos_ranges),
     )
     old_qvel = incoming[1 + old_nq : old_tail]
     qvel_start = 1 + new_nq
@@ -108,10 +122,7 @@ def _task_compatible_init_state(env, mujoco_state):
     merged[qvel_start:new_tail] = _merge_state_axis(
         old_qvel,
         current_qvel,
-        sorted(
-            (int(env.sim.model.jnt_dofadr[joint_id]), 6)
-            for joint_id in free_joints
-        ),
+        sorted(qvel_ranges),
     )
     merged[new_tail:] = incoming[old_tail:]
     return merged

@@ -176,9 +176,11 @@
         (:parts opening rim contain_region)
         (:variant functional_part_geometry)
         (:params
+          (:task_local_geometry_repair true)
+          (:retry_placement_sampling true)
           (:interaction_mode placement)
           (:geometry_factors 1.0 0.64 1.20)
-          (:goal_region_scale 1.0 1.0 1.0)
+          (:goal_region_scale 1.0 0.64 1.20)
         )
       )
       (S08

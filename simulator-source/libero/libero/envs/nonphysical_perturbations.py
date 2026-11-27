@@ -671,7 +671,7 @@ def build_execution_plan(
             raise PerturbationConfigurationError(
                 f"No semantics-preserving {case_id} asset for suite {source_suite!r}"
             )
-        if fixture_variant or fixture_distractor:
+        if (fixture_variant and not configured_asset) or fixture_distractor:
             count = 0
         elif case_id == "S11":
             count = int(params.get("asset_count", 1))
@@ -681,6 +681,15 @@ def build_execution_plan(
                 )
         else:
             count = 1
+        if case_id == "S06" and count:
+            target = _name_tuple(fields.get("targets"))[0]
+            expected_class = target.rsplit("_", 1)[0]
+            asset_metadata = asset_index.get(str(suite_default[0]).casefold(), {})
+            if asset_metadata.get("semantic_class") != expected_class:
+                raise PerturbationConfigurationError(
+                    f"S06 semantic class mismatch: {target!r} cannot be replaced "
+                    f"by {suite_default[0]!r}"
+                )
         if count:
             assets.extend(
                 _resolve_asset(
@@ -764,6 +773,7 @@ def inject_plan_assets(
     objects_dict: dict[str, Any],
     plan: ExecutionPlan,
     object_factory: Any,
+    fixtures_dict: dict[str, Any] | None = None,
 ) -> AssetInjectionResult:
     """Instantiate all plan assets before ``ManipulationTask`` is compiled."""
     injected: list[str] = []
@@ -775,21 +785,45 @@ def inject_plan_assets(
                     f"Replacement case {plan.case_id} must have exactly one target"
                 )
             target = plan.targets[0]
-            if target not in objects_dict:
+            entities = objects_dict
+            fixture_replacement = bool(fixtures_dict and target in fixtures_dict)
+            if fixture_replacement:
+                entities = fixtures_dict
+            if target not in entities:
                 raise PerturbationConfigurationError(
                     f"Replacement target {target!r} is not a movable scene object"
                 )
-            original = objects_dict[target]
-            replacement = object_factory(
-                str(asset.xml_path), name=target, joints="default"
-            )
+            original = entities[target]
+            if fixture_replacement:
+                import os
+
+                fixture_root = default_asset_root().parent / "articulated_objects"
+                obj_name = os.path.relpath(asset.xml_path.with_suffix(""), fixture_root)
+                # Keep the fixture's articulation methods and predicate properties.
+                replacement = type(original)(name=target, obj_name=obj_name, joints=None)
+            else:
+                replacement = object_factory(
+                    str(asset.xml_path), name=target, joints="default"
+                )
             replacement.category_name = getattr(original, "category_name", target)
             replacement.rotation = getattr(original, "rotation", (0.0, 0.0))
             replacement.rotation_axis = getattr(original, "rotation_axis", "z")
             replacement.object_properties = getattr(
                 original, "object_properties", {"vis_site_names": {}}
             )
-            _scale_mujoco_object(replacement, asset.scale)
+            revised_geometry = _param_bool(plan.params, "task_local_geometry_repair", False)
+            if revised_geometry:
+                _scale_revised_object_axes(replacement, (asset.scale,) * 3)
+            else:
+                _scale_mujoco_object(replacement, asset.scale)
+            if plan.case_id == "S06" and revised_geometry:
+                _hide_replacement_collision_visuals(replacement)
+            if "asset_axis_scale" in plan.params:
+                factors = _param_vector(plan.params, "asset_axis_scale", (1.0, 1.0, 1.0))
+                if np.any(factors <= 0.0):
+                    raise PerturbationConfigurationError("S06 asset_axis_scale must be positive")
+                scale_axes = _scale_revised_object_axes if revised_geometry else _scale_mujoco_object_axes
+                scale_axes(replacement, tuple(factors))
             if _param_bool(plan.params, "sampler_compatible", False):
                 # Keep the original placement envelope during reset. The
                 # compiled collision and visual geometry still come from the
@@ -810,7 +844,7 @@ def inject_plan_assets(
                     "horizontal_radius_site",
                     (float(getattr(original, "horizontal_radius")), 0.0, 0.0),
                 )
-            objects_dict[target] = replacement
+            entities[target] = replacement
             replaced.append(target)
             continue
 
@@ -951,6 +985,36 @@ def _scale_mujoco_object(obj: Any, factor: float) -> None:
                 geom.set("size", _scale_xml_values(geom.get("size"), factor))
 
 
+def _hide_replacement_collision_visuals(obj: Any) -> None:
+    """Hide robosuite's generated proxy overlays, retaining the real mesh."""
+    for root in _mujoco_xml_roots(obj):
+        geoms = list(root.iter("geom"))
+        names = {geom.get("name") for geom in geoms if geom.get("group", "0") == "0"}
+        for geom in geoms:
+            name = str(geom.get("name", ""))
+            if geom.get("group") == "1" and name.endswith("_visual") and name[:-7] in names:
+                geom.set("rgba", "0 0 0 0")
+
+
+def _geometry_body_roots(obj: Any) -> tuple[Any, ...]:
+    roots = []
+    source = getattr(obj, "worldbody", None)
+    compiled = getattr(obj, "get_obj", lambda: None)()
+    for root in (source, compiled):
+        if root is not None and all(root is not other and not any(root is e for e in other.iter()) for other in roots):
+            roots.append(root)
+    return tuple(roots)
+
+
+def _scale_box_axes(element: Any, factors: tuple[float, float, float]) -> str:
+    if max(factors) - min(factors) < 1e-12:
+        return _scale_xml_vector(element.get("size"), factors)
+    rotation = _quaternion_to_rotation_matrix(np.fromstring(element.get("quat", "1 0 0 0"), sep=" "))
+    size = np.fromstring(element.get("size"), sep=" ")
+    scaled = np.abs(rotation.T @ np.diag(factors) @ rotation) @ size
+    return " ".join(str(value) for value in scaled)
+
+
 def _mujoco_xml_roots(obj: Any) -> tuple[Any, ...]:
     """Return the asset and compiled body XML sections exactly once."""
 
@@ -1018,6 +1082,23 @@ def _scale_mujoco_object_axes(
                 geom.set("size", _scale_xml_vector(geom.get("size"), factors))
 
 
+def _scale_revised_object_axes(
+    obj: Any, factors: tuple[float, float, float]
+) -> None:
+    """Scale an injected asset around its local origin on each axis."""
+
+    for root in _mujoco_xml_roots(obj):
+        for mesh in root.findall(".//mesh"):
+            mesh.set("scale", _scale_xml_vector(mesh.get("scale", "1 1 1"), factors))
+    for root in _geometry_body_roots(obj):
+        for element in root.findall(".//*[@pos]"):
+            element.set("pos", _scale_xml_vector(element.get("pos"), factors))
+        for element in (*root.iter("geom"), *root.iter("site")):
+            if element.get("size"):
+                value = _scale_box_axes(element, factors) if element.get("type") == "box" else _scale_xml_vector(element.get("size"), factors)
+                element.set("size", value)
+
+
 def _scale_xml_values(raw: str | None, factor: float) -> str | None:
     if not raw:
         return raw
@@ -1058,6 +1139,38 @@ def _scale_articulation_joint_ranges(obj: Any, factor: float) -> None:
             articulation[key] = [float(value) * factor for value in values]
 
 
+def _scale_revised_articulation_joint_ranges(obj: Any, factor: float) -> None:
+    if factor <= 0.0:
+        raise PerturbationConfigurationError(
+            "articulation_joint_range_scale must be positive"
+        )
+    roots = list(_mujoco_xml_roots(obj))
+    worldbody = getattr(obj, "worldbody", None)
+    if worldbody is not None and all(worldbody is not root for root in roots):
+        roots.append(worldbody)
+    seen = set()
+    for root in roots:
+        for joint in root.findall(".//joint"):
+            if id(joint) in seen:
+                continue
+            seen.add(id(joint))
+            raw_range = joint.get("range")
+            if not raw_range or joint.get("type", "hinge") == "free":
+                continue
+            values = [float(value) for value in raw_range.split()]
+            if len(values) != 2:
+                raise PerturbationConfigurationError(
+                    "articulation joint ranges must contain two values"
+                )
+            joint.set("range", " ".join(str(value * factor) for value in values))
+
+    articulation = getattr(obj, "object_properties", {}).get("articulation", {})
+    for key in ("default_open_ranges", "default_close_ranges"):
+        values = articulation.get(key)
+        if values:
+            articulation[key] = [float(value) * factor for value in values]
+
+
 def _close_initial_articulation_regions(
     env: Any, plan: ExecutionPlan
 ) -> dict[str, float]:
@@ -1079,7 +1192,7 @@ def _close_initial_articulation_regions(
         if parent_name not in plan.targets:
             raise PerturbationConfigurationError(
                 f"initial_closed_regions site {region_name!r} does not belong "
-                "to an S09 target"
+                "to a configured target"
             )
         joints = tuple(str(joint) for joint in (getattr(site, "joints", ()) or ()))
         if not joints:
@@ -1113,6 +1226,239 @@ def _close_initial_articulation_regions(
     return closed_joints
 
 
+def _set_initial_drawer_position(env: Any, plan: ExecutionPlan) -> dict[str, float]:
+    region = plan.params.get("initial_drawer_region")
+    if region is None:
+        return {}
+    if plan.case_id != "S09":
+        raise PerturbationConfigurationError("initial_drawer_region requires S09")
+    site = getattr(env, "object_sites_dict", {}).get(str(region))
+    if site is None or getattr(site, "parent_name", None) not in plan.targets:
+        raise PerturbationConfigurationError("initial_drawer_region must belong to an S09 target")
+    joints = tuple(getattr(site, "joints", ()) or ())
+    if len(joints) != 1:
+        raise PerturbationConfigurationError("initial_drawer_region must have one slide joint")
+    joint = joints[0]
+    model, data = env.sim.model, env.sim.data
+    joint_id = int(model.joint_name2id(joint))
+    position = _required_param_float(plan.params, "initial_drawer_position_m")
+    if int(model.jnt_type[joint_id]) != 2 or not (
+        model.jnt_range[joint_id, 0] <= position <= model.jnt_range[joint_id, 1]
+    ):
+        raise PerturbationConfigurationError("initial_drawer_position_m must be within the slide range")
+    data.set_joint_qpos(joint, position)
+    data.qvel[int(model.get_joint_qvel_addr(joint))] = 0.0
+    env.sim.forward()
+    return {joint: position}
+
+
+def _configure_contact_solver(env: Any, plan: ExecutionPlan) -> None:
+    """Opt in to stable friction constraint conditioning for an S09 scene."""
+    if not any(key in plan.params for key in (
+        "contact_impedance_ratio", "contact_simulation_timestep_s", "contact_friction_cone"
+    )):
+        return
+    ratio = _param_float(plan.params, "contact_impedance_ratio", 20.0)
+    if plan.case_id != "S09" or not 1.0 <= ratio <= 20.0:
+        raise PerturbationConfigurationError(
+            "contact_impedance_ratio requires S09 and a value between 1 and 20"
+        )
+    timestep = plan.params.get("contact_simulation_timestep_s")
+    if timestep is not None:
+        timestep = _required_param_float(plan.params, "contact_simulation_timestep_s")
+        if not .0001 <= timestep <= .002:
+            raise PerturbationConfigurationError(
+                "contact_simulation_timestep_s must be between .0001 and .002"
+            )
+        substeps = float(env.control_timestep) / timestep
+        if abs(substeps-round(substeps)) > 1e-8:
+            raise PerturbationConfigurationError(
+                "Contact timestep must divide the policy control period"
+            )
+        env.sim.model.opt.timestep = timestep
+        env.model_timestep = timestep
+        for robot in env.robots:
+            robot.controller.model_timestep = timestep
+    env.sim.model.opt.impratio = ratio
+    if "contact_friction_cone" in plan.params:
+        if plan.params["contact_friction_cone"] != "pyramidal":
+            raise PerturbationConfigurationError("contact_friction_cone must be pyramidal")
+        # MuJoCo 2.3.x elliptic constraints can generate spurious torques on
+        # the articulated knob under simultaneous contacts. Keep the same
+        # friction coefficients and use its pyramidal constraint formulation.
+        env.sim.model.opt.cone = 0
+
+
+def _configure_receiver_contact(env: Any, plan: ExecutionPlan) -> None:
+    """Opt in to a resolved contact response on an S09 receiver and its joints."""
+    if "receiver_contact_time_constant_s" not in plan.params:
+        return
+    reference = _required_param_float(plan.params, "receiver_contact_time_constant_s")
+    if plan.case_id != "S09" or len(plan.targets) < 2 or not .004 <= reference <= .02:
+        raise PerturbationConfigurationError(
+            "receiver_contact_time_constant_s requires an S09 receiver and a value between .004 and .02"
+        )
+    impedance = None
+    if "receiver_contact_impedance" in plan.params:
+        impedance = _required_param_vector(plan.params, "receiver_contact_impedance", 2)
+        if not 0.0 < impedance[0] <= impedance[1] < 1.0:
+            raise PerturbationConfigurationError(
+                "receiver_contact_impedance must contain ordered values between zero and one"
+            )
+    model = env.sim.model
+    for name in plan.targets[1:]:
+        bodies = set(_entity_body_ids(env, name))
+        for gid, body in enumerate(model.geom_bodyid):
+            if int(body) in bodies and int(model.geom_group[gid]) == 0:
+                model.geom_solref[gid] = (reference, 1.)
+                if impedance is not None:
+                    model.geom_solimp[gid, :2] = impedance
+
+
+def _restore_geometry_initial_relations(env: Any, plan: ExecutionPlan) -> dict[str, Any]:
+    """Reground changed bodies on their declared initial support, once at reset."""
+    if plan.case_id not in {"S06", "S07", "S08", "S09"}:
+        return {}
+    if not (_param_bool(plan.params, "task_local_geometry_repair", False)
+            or _param_bool(plan.params, "repair_initial_table_support", False)):
+        return {}
+    problem = getattr(env, "parsed_problem", {})
+    affected = set(plan.targets)
+    relations = problem.get("initial_state", [])
+    if not relations:
+        return {}
+    model, data = env.sim.model, env.sim.data
+    adjusted = {}
+    exact_mesh = _param_bool(plan.params, "exact_initial_mesh_support", False)
+    for state in relations:
+        if len(state) != 2 or state[0].lower() != "open":
+            continue
+        site = getattr(env, "object_sites_dict", {}).get(state[1])
+        if site is None or site.parent_name not in affected:
+            continue
+        for joint in site.joints or ():
+            jid = model.joint_name2id(joint)
+            if int(model.jnt_type[jid]) != 2:
+                continue
+            qa = int(model.jnt_qposadr[jid])
+            # Keep an initially open drawer overlapping its cabinet even when
+            # the cabinet's depth was reduced by a geometry perturbation.
+            minimum = max(float(model.jnt_range[jid, 0]) * .65, -.09)
+            data.qpos[qa] = max(float(data.qpos[qa]), minimum)
+            data.qvel[int(model.jnt_dofadr[jid])] = 0.0
+    env.sim.forward()
+    for state in relations:
+        if len(state) != 3 or state[0].lower() not in {"on", "in"}:
+            continue
+        name, support_name = state[1:]
+        obj = getattr(env, "objects_dict", {}).get(name)
+        if obj is None or not any(int(model.jnt_type[model.joint_name2id(j)]) == 0 for j in obj.joints):
+            continue
+        site = getattr(env, "object_sites_dict", {}).get(support_name)
+        region = problem.get("regions", {}).get(support_name, {})
+        support = site.parent_name if site is not None else region.get("target", support_name)
+        repair_table = _param_bool(plan.params, "repair_initial_table_support", False)
+        table_region = repair_table and site is not None and site.parent_name is None
+        if table_region:
+            # Arena TargetZones have no parent_name; their BDDL target is the
+            # actual support. Ground the whole table layout before settling so
+            # enlarged targets cannot collide with still-falling neighbours.
+            support = region.get("target", support_name)
+            if support == "kitchen_table":
+                support = "main_table"
+        if name not in affected and support not in affected and not table_region:
+            continue
+        try:
+            support_bodies = set(_entity_body_ids(env, support))
+        except PerturbationValidationError:
+            continue
+        if table_region and "table_contact_time_constant_s" in plan.params:
+            reference = _required_param_float(plan.params, "table_contact_time_constant_s")
+            if not .004 <= reference <= .02:
+                raise PerturbationConfigurationError(
+                    "table_contact_time_constant_s must be between .004 and .02"
+                )
+            contact_bodies = support_bodies | set(_entity_body_ids(env, name))
+            for gid, body in enumerate(model.geom_bodyid):
+                if int(body) in contact_bodies and int(model.geom_group[gid]) == 0:
+                    model.geom_solref[gid] = (reference, 1.)
+        position, quaternion = _entity_pose(env, name)
+        footprint = np.zeros(2)
+        if support in getattr(env, "objects_dict", {}) and site is None:
+            for gid in _collision_geom_ids(env, name):
+                aabb = model.geom_aabb[gid]
+                rotation = data.geom_xmat[gid].reshape(3, 3)
+                center = data.geom_xpos[gid] + rotation @ aabb[:3]
+                extent = np.abs(rotation) @ aabb[3:]
+                footprint = np.maximum(footprint, np.abs(center[:2]-position[:2]) + extent[:2])
+        maximum = None
+        if site is not None and state[0].lower() == "in":
+            maximum = float(data.get_site_xpos(support_name)[2])
+        heights = []
+        for gid, body in enumerate(model.geom_bodyid):
+            if int(body) not in support_bodies or int(model.geom_group[gid]) != 0:
+                continue
+            if not (model.geom_contype[gid] or model.geom_conaffinity[gid]):
+                continue
+            aabb = model.geom_aabb[gid]
+            rotation = data.geom_xmat[gid].reshape(3, 3)
+            center = data.geom_xpos[gid] + rotation @ aabb[:3]
+            extent = np.abs(rotation) @ aabb[3:]
+            top = float(center[2] + extent[2])
+            if exact_mesh:
+                mesh_bounds = _mesh_geom_vertical_bounds(env, gid)
+                if mesh_bounds is not None:
+                    top = mesh_bounds[1]
+            if np.all(np.abs(position[:2] - center[:2]) <= extent[:2] + footprint + .002) and (maximum is None or top <= maximum):
+                heights.append(top)
+        if not heights:
+            continue
+        bottom, _ = _entity_vertical_offsets(env, name, exact_mesh=exact_mesh)
+        expected = max(heights) - bottom + (.0001 if table_region else .001)
+        if abs(float(position[2]) - expected) > (.00005 if table_region else .004):
+            position[2] = expected
+            _set_entity_pose(env, name, position, quaternion)
+            _zero_entity_free_joint_velocity(env, name)
+            adjusted[name] = dict(support=support,position=position.tolist())
+            env.sim.forward()
+        if table_region:
+            _zero_entity_free_joint_velocity(env, name)
+    if _param_bool(plan.params, "repair_initial_table_support", False):
+        # A wider object can overlap a neighbour even after both are grounded.
+        # Move only this plan's table targets by the nearest clear XY offset.
+        # This runs once per reset, never during policy actions.
+        table_targets = {
+            state[1] for state in relations
+            if len(state) == 3 and state[0].lower() == "on"
+            and state[1] in affected
+            and state[2] in getattr(env, "object_sites_dict", {})
+            and env.object_sites_dict[state[2]].parent_name is None
+        }
+        for name in sorted(table_targets & set(getattr(env, "objects_dict", {}))):
+            if not _entity_deep_contacts(env, name, tolerance=.0005):
+                continue
+            origin, quaternion = _entity_pose(env, name)
+            candidates = sorted(
+                ((x, y) for x in range(-8, 9) for y in range(-8, 9)),
+                key=lambda xy: (xy[0]**2 + xy[1]**2, xy[0], xy[1]),
+            )
+            for x, y in candidates:
+                position = origin + np.array([x*.01, y*.01, 0.])
+                _set_entity_pose(env, name, position, quaternion)
+                env.sim.forward()
+                if not _entity_deep_contacts(env, name, tolerance=.0005):
+                    _zero_entity_free_joint_velocity(env, name)
+                    adjusted[name] = dict(support="initial_table", position=position.tolist())
+                    break
+            else:
+                _set_entity_pose(env, name, origin, quaternion)
+                env.sim.forward()
+                raise PerturbationValidationError(
+                    f"No nearby collision-free initial table pose for {name!r}"
+                )
+    return adjusted
+
+
 def apply_precompile_geometry(
     objects_dict: dict[str, Any],
     fixtures_dict: dict[str, Any],
@@ -1124,6 +1470,9 @@ def apply_precompile_geometry(
     entities = {**fixtures_dict, **objects_dict}
     changed: list[str] = []
     if plan.case_id == "S06":
+        if plan.assets and _param_bool(plan.params, "task_local_geometry_repair", False):
+            # Replacement assets have already received their explicit scale.
+            return ()
         configured = plan.params.get("fixture_geometry_factors")
         factors = (
             tuple(_param_vector(plan.params, "fixture_geometry_factors", (1.12, 1.12, 1.0)))
@@ -1166,58 +1515,63 @@ def apply_precompile_geometry(
             name: (target_factors if index == 0 else receiver_factors)
             for index, name in enumerate(plan.targets)
         }
+    revised_geometry = _param_bool(plan.params, "task_local_geometry_repair", False)
     receiver_name = plan.targets[-1] if plan.case_id == "S09" else None
     goal_region_scale = None
     if plan.case_id == "S07":
-        goal_region_scale = tuple(
-            _required_param_vector(plan.params, "goal_region_scale", 3)
-        )
+        goal_region_scale = tuple(_required_param_vector(plan.params, "goal_region_scale", 3))
         if any(float(value) <= 0.0 for value in goal_region_scale):
-            raise PerturbationConfigurationError(
-                "S07 goal_region_scale must be positive"
-            )
-    scale_compiled_geometry = _param_bool(
-        plan.params, "scale_compiled_geometry", False
-    )
+            raise PerturbationConfigurationError("S07 goal_region_scale must be positive")
     for name, factors in transforms.items():
         obj = entities.get(name)
         if obj is None or not hasattr(obj, "worldbody"):
             continue
-        geometry_roots = [obj.worldbody]
-        if scale_compiled_geometry:
-            get_obj = getattr(obj, "get_obj", None)
-            compiled_body = get_obj() if callable(get_obj) else None
-            if compiled_body is not None and all(
-                compiled_body is not root for root in geometry_roots
-            ):
-                geometry_roots.append(compiled_body)
+        geometry_roots = list(_geometry_body_roots(obj)) if revised_geometry else [obj.worldbody]
+        if not revised_geometry and _param_bool(plan.params, "scale_compiled_geometry", False):
+            compiled = getattr(obj, "get_obj", lambda: None)()
+            if compiled is not None and all(compiled is not root for root in geometry_roots):
+                geometry_roots.append(compiled)
         for root in geometry_roots:
             for element in root.findall(".//*[@pos]"):
                 element.set("pos", _scale_xml_vector(element.get("pos"), factors))
             for geom in root.findall(".//geom"):
                 if geom.get("size"):
-                    geom.set("size", _scale_xml_vector(geom.get("size"), factors))
+                    value = (_scale_box_axes(geom, factors)
+                             if revised_geometry and geom.get("type") == "box"
+                             else _scale_xml_vector(geom.get("size"), factors))
+                    geom.set("size", value)
                     changed.append(name)
-        if hasattr(obj, "asset"):
-            for mesh in obj.asset.findall("mesh"):
-                old_scale = mesh.get("scale", "1 1 1")
-                mesh.set("scale", _scale_xml_vector(old_scale, factors))
-                changed.append(name)
-        if "articulation_joint_range_scale" in plan.params:
-            _scale_articulation_joint_ranges(
-                obj,
-                _required_param_float(
-                    plan.params, "articulation_joint_range_scale"
-                ),
-            )
-        if name == receiver_name or plan.case_id == "S07":
-            site_factors = goal_region_scale if plan.case_id == "S07" else factors
-            for root in geometry_roots:
+            if revised_geometry or name == receiver_name or plan.case_id == "S07":
+                site_factors = goal_region_scale if plan.case_id == "S07" else factors
                 for site in root.findall(".//site"):
                     if site.get("size"):
-                        site.set(
-                            "size", _scale_xml_vector(site.get("size"), site_factors)
-                        )
+                        value = (_scale_box_axes(site, site_factors)
+                                 if revised_geometry and site.get("type") == "box"
+                                 else _scale_xml_vector(site.get("size"), site_factors))
+                        site.set("size", value)
+        if hasattr(obj, "asset"):
+            for mesh in obj.asset.findall("mesh"):
+                mesh.set("scale", _scale_xml_vector(mesh.get("scale", "1 1 1"), factors))
+                changed.append(name)
+        if "articulation_joint_range_scale" in plan.params:
+            scale_ranges = (_scale_revised_articulation_joint_ranges if revised_geometry
+                            else _scale_articulation_joint_ranges)
+            scale_ranges(obj, _required_param_float(plan.params, "articulation_joint_range_scale"))
+        elif revised_geometry:
+            slide_factors = []
+            for root in geometry_roots:
+                for joint in root.iter("joint"):
+                    if joint.get("type") != "slide" or not joint.get("range"):
+                        continue
+                    axis = np.fromstring(joint.get("axis", "0 0 1"), sep=" ")
+                    scale = float(np.linalg.norm(axis * factors) / np.linalg.norm(axis))
+                    joint.set("range", _scale_xml_values(joint.get("range"), scale))
+                    slide_factors.append(scale)
+            if slide_factors:
+                properties = getattr(obj, "object_properties", {}).get("articulation", {})
+                for key in ("default_open_ranges", "default_close_ranges"):
+                    if properties.get(key):
+                        properties[key] = [float(v) * slide_factors[0] for v in properties[key]]
     if not changed:
         raise PerturbationConfigurationError(
             f"{plan.case_id} could not find scalable collision or mesh geometry in {plan.targets}"
@@ -1512,7 +1866,21 @@ def _collision_geom_ids(env: Any, name: str) -> tuple[int, ...]:
     )
 
 
-def _entity_vertical_offsets(env: Any, name: str) -> tuple[float, float]:
+def _mesh_geom_vertical_bounds(env: Any, geom_id: int) -> tuple[float, float] | None:
+    """Return world Z bounds from the actual compiled collision mesh vertices."""
+    model, data = env.sim.model, env.sim.data
+    if int(model.geom_type[geom_id]) != 7:
+        return None
+    mesh_id = int(model.geom_dataid[geom_id])
+    start = int(model.mesh_vertadr[mesh_id])
+    count = int(model.mesh_vertnum[mesh_id])
+    vertices = np.asarray(model.mesh_vert[start:start + count], dtype=np.float64)
+    rotation = np.asarray(data.geom_xmat[geom_id], dtype=np.float64).reshape(3, 3)
+    heights = vertices @ rotation[2] + float(data.geom_xpos[geom_id, 2])
+    return float(heights.min()), float(heights.max())
+
+
+def _entity_vertical_offsets(env: Any, name: str, *, exact_mesh: bool = False) -> tuple[float, float]:
     """Return collision AABB bottom/top offsets relative to an entity body."""
 
     body_id = _entity_body_id(env, name)
@@ -1536,6 +1904,11 @@ def _entity_vertical_offsets(env: Any, name: str) -> tuple[float, float]:
         )
     for geom_id in geom_ids:
         try:
+            if exact_mesh:
+                mesh_bounds = _mesh_geom_vertical_bounds(env, geom_id)
+                if mesh_bounds is not None:
+                    offsets.append((mesh_bounds[0] - body_z, mesh_bounds[1] - body_z))
+                    continue
             if aabbs is not None:
                 rotation = np.asarray(data.geom_xmat[geom_id], dtype=np.float64).reshape(3, 3)
                 aabb = np.asarray(aabbs[geom_id], dtype=np.float64).reshape(6)
@@ -2817,7 +3190,7 @@ class NonPhysicalPerturbationRuntime:
                 for name in env.perturbation_asset_injection.injected_names:
                     _zero_entity_free_joint_velocity(env, name)
                 env.sim.forward()
-            if self.plan.case_id == "S09":
+            if self.plan.params.get("initial_closed_regions"):
                 closed_joints = _close_initial_articulation_regions(env, self.plan)
                 if closed_joints:
                     self._log_once(
@@ -2830,6 +3203,12 @@ class NonPhysicalPerturbationRuntime:
                         ),
                         joints=closed_joints,
                     )
+            initial_joints = _set_initial_drawer_position(env, self.plan)
+            if initial_joints:
+                self._log_once("initial_drawer_position_set", 0, joints=initial_joints)
+            restored = _restore_geometry_initial_relations(env, self.plan)
+            if restored:
+                self._log_once("initial_support_relations_restored", 0, entities=restored)
             return
 
         persistent_obstacle = self._persistent_d03_obstacle_name()
@@ -3708,11 +4087,15 @@ class NonPhysicalPerturbationRuntime:
 
     def apply_static(self, env: Any) -> None:
         case_id = self.plan.case_id
+        _configure_contact_solver(env, self.plan)
         if not case_id.startswith("S"):
             self._stage_dynamic_assets(env)
             return
 
-        if case_id == "S09":
+        _restore_geometry_initial_relations(env, self.plan)
+        _configure_receiver_contact(env, self.plan)
+
+        if self.plan.params.get("initial_closed_regions"):
             closed_joints = _close_initial_articulation_regions(env, self.plan)
             if closed_joints:
                 self._log_once(
@@ -3723,6 +4106,10 @@ class NonPhysicalPerturbationRuntime:
                     ),
                     joints=closed_joints,
                 )
+        if case_id == "S09":
+            initial_joints = _set_initial_drawer_position(env, self.plan)
+            if initial_joints:
+                self._log_once("initial_drawer_position_set", 0, joints=initial_joints)
             return
 
         if case_id in {"S01", "S02"}:
@@ -4197,6 +4584,10 @@ class NonPhysicalPerturbationRuntime:
                             "S05 barrier has no declared support surface"
                         )
                     position, _ = grounded
+                height_offset = _param_float(self.plan.params, "barrier_height_offset_m", 0.0)
+                if height_offset < 0.0:
+                    raise PerturbationConfigurationError("S05 barrier_height_offset_m must be nonnegative")
+                position[2] += height_offset
             elif case_id in {"S10", "S11"}:
                 target_position, _ = _entity_pose(env, self.plan.targets[0])
                 count = len(asset_names)
@@ -4478,12 +4869,22 @@ class NonPhysicalPerturbationRuntime:
                 _set_entity_pose(env, target, position, quaternion / norm)
             if _param_bool(self.plan.params, "grounded_replacement", False):
                 position, quaternion = _entity_pose(env, target)
+                bottom_offset, _ = _entity_vertical_offsets(env, target)
                 grounded = _grounded_entity_position(
                     env,
                     target,
                     position[:2],
                     self.plan.params,
                     ignored=(target,),
+                    # Keep the initial support level when the target is inside
+                    # an open drawer or beneath another shelf.
+                    maximum_support_height=(
+                        _param_float(self.plan.params, "grounded_maximum_support_height_m",
+                                     float(position[2] + bottom_offset + 0.03))
+                        if (_param_bool(self.plan.params, "task_local_geometry_repair", False)
+                            or "grounded_maximum_support_height_m" in self.plan.params)
+                        else None
+                    ),
                 )
                 if grounded is None:
                     raise PerturbationValidationError(
@@ -4508,6 +4909,7 @@ class NonPhysicalPerturbationRuntime:
                     xy_preserved=True,
                     height_offset_m=grounded_height_offset,
                 )
+            _restore_geometry_initial_relations(env, self.plan)
             self._log_once(
                 "target_instance_replaced",
                 0,

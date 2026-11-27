@@ -1,6 +1,6 @@
 (define (problem LIBERO_Tabletop_Manipulation)
   (:domain robosuite)
-  (:language Put the bowl on the top of the drawer)
+  (:language put the black bowl on top of the cabinet)
     (:regions
       (plate_region
           (:target main_table)
@@ -452,8 +452,9 @@
         (:trigger task_phase)
         (:variant delay_jitter_or_desynchronization)
         (:params
+          (:event_duration_steps 36)
           (:interaction_mode placement)
-          (:arm_delay_steps 8)
+          (:arm_delay_steps 16)
           (:gripper_delay_steps 8)
         )
       )

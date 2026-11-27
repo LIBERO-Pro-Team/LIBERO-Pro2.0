@@ -401,6 +401,8 @@
         (:trigger task_phase)
         (:variant timestamp_offset_or_state_freeze)
         (:params
+          (:event_duration_steps 36)
+          (:freeze_modalities all)
           (:interaction_mode placement)
         )
       )

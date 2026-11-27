@@ -24,6 +24,7 @@ from libero.libero.envs.physics_interface import (
     MujocoGripForceController,
     MujocoPhysicsAdapter,
 )
+from libero.libero.envs.placement_sampling import RetryingSequentialCompositeSampler
 from libero.libero.envs.nonphysical_perturbations import (
     NonPhysicalPerturbationRuntime,
     apply_precompile_geometry,
@@ -409,7 +410,8 @@ class BDDLBaseDomain(SingleArmEnv):
             from robosuite.models.objects import MujocoXMLObject
 
             self.perturbation_asset_injection = inject_plan_assets(
-                self.objects_dict, self.perturbation_plan, MujocoXMLObject
+                self.objects_dict, self.perturbation_plan, MujocoXMLObject,
+                fixtures_dict=self.fixtures_dict,
             )
             self.perturbation_geometry_changes = apply_precompile_geometry(
                 self.objects_dict, self.fixtures_dict, self.perturbation_plan
@@ -435,7 +437,10 @@ class BDDLBaseDomain(SingleArmEnv):
             self.model.merge_assets(fixture)
 
     def _setup_placement_initializer(self, mujoco_arena):
-        self.placement_initializer = SequentialCompositeSampler(name="ObjectSampler")
+        sampler = (RetryingSequentialCompositeSampler
+                   if self.perturbation_plan.params.get("retry_placement_sampling", False)
+                   else SequentialCompositeSampler)
+        self.placement_initializer = sampler(name="ObjectSampler")
         self.conditional_placement_initializer = SiteSequentialCompositeSampler(
             name="ConditionalSiteSampler"
         )

@@ -364,6 +364,9 @@
         (:trigger task_phase)
         (:variant shake_drift_or_persistent_offset)
         (:params
+          (:event_duration_steps 24)
+          (:camera_rotation_rpy 0.015 -0.01 0.025)
+          (:camera_offset_xyz 0.1 -0.1 0.07)
           (:interaction_mode placement)
         )
       )

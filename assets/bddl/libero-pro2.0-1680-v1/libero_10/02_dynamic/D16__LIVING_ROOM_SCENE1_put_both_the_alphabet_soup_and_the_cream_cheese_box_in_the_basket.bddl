@@ -449,6 +449,8 @@
         (:variant bounded_action_takeover_or_reachable_state_offset)
         (:constraints no_physical_contact)
         (:params
+          (:takeover_duration_steps 20)
+          (:takeover_action 0.18 -0.08)
           (:interaction_mode placement)
           (:event_duration_steps 6)
         )

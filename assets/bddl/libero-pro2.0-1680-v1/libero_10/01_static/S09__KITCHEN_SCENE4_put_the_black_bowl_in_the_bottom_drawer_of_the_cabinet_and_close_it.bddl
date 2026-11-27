@@ -193,9 +193,16 @@
         (:variant container_opening_clearance_and_pose_coupling)
         (:constraints real_collision_geometry full_containment positive_clearance insertion_depth)
         (:params
+          (:task_local_geometry_repair true)
+          (:retry_placement_sampling true)
+          (:scale_rotated_boxes_in_body_axes true)
+          (:articulation_joint_range_scale 0.9)
+          (:scale_compiled_geometry true)
+          (:initial_drawer_position_m -0.09)
+          (:initial_drawer_region white_cabinet_1_bottom_region)
           (:interaction_mode placement)
-          (:target_geometry_factors 1.2 1.2 1.2)
-          (:receiver_geometry_factors 0.8 0.8 0.8)
+          (:target_geometry_factors 1.08 1.08 1.0)
+          (:receiver_geometry_factors 0.9 0.9 1.0)
         )
       )
       (S10

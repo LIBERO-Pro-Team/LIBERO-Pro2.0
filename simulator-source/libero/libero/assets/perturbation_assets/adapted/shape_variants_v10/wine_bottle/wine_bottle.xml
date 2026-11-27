@@ -1,0 +1,67 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="white_bottle_red_main">
+  <asset>
+    <texture file="../../../../turbosquid_objects/white_bottle/label_white.png" name="tex-white_bottle_red_logo" type="2d" />
+    <material name="white_bottle_red_logo" reflectance="0.5" texrepeat="1 1" texture="tex-white_bottle_red_logo" texuniform="false" />
+    <mesh file="white_bottle_red_logo_vis.msh" name="white_bottle_red_logo_vis" scale="1 1 1" />
+    <texture file="../../../../turbosquid_objects/white_bottle/cork_texture.png" name="tex-white_bottle_red_cork" type="2d" />
+    <material name="white_bottle_red_cork" reflectance="0.5" texrepeat="1 1" texture="tex-white_bottle_red_cork" texuniform="false" />
+    <mesh file="white_bottle_red_cork_vis.msh" name="white_bottle_red_cork_vis" scale="1 1 1" />
+    <material name="white_bottle_red_main" reflectance="0.5" texrepeat="1 1" rgba="0.3 0.8 0.3 1" specular="0.5" />
+    <mesh file="white_bottle_red_main_vis.msh" name="white_bottle_red_main_vis" scale="1 1 1" />
+    <mesh name="shape_collision_3" file="collision_3.msh" />
+    <mesh name="shape_collision_4" file="collision_4.msh" />
+    <mesh name="shape_collision_5" file="collision_5.msh" />
+    <mesh name="shape_collision_6" file="collision_6.msh" />
+    <mesh name="shape_collision_7" file="collision_7.msh" />
+    <mesh name="shape_collision_8" file="collision_8.msh" />
+    <mesh name="shape_collision_9" file="collision_9.msh" />
+    <mesh name="shape_collision_10" file="collision_10.msh" />
+    <mesh name="shape_collision_11" file="collision_11.msh" />
+    <mesh name="shape_collision_12" file="collision_12.msh" />
+    <mesh name="shape_collision_13" file="collision_13.msh" />
+    <mesh name="shape_collision_14" file="collision_14.msh" />
+    <mesh name="shape_collision_15" file="collision_15.msh" />
+    <mesh name="shape_collision_16" file="collision_16.msh" />
+    <mesh name="shape_collision_17" file="collision_17.msh" />
+    <mesh name="shape_collision_18" file="collision_18.msh" />
+    <mesh name="shape_collision_19" file="collision_19.msh" />
+    <mesh name="shape_collision_20" file="collision_20.msh" />
+    <mesh name="shape_collision_21" file="collision_21.msh" />
+    <mesh name="shape_collision_22" file="collision_22.msh" />
+    <mesh name="shape_collision_23" file="collision_23.msh" />
+  </asset>
+  <worldbody>
+    <body>
+      <body name="object">
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" mesh="white_bottle_red_main_vis" conaffinity="0" contype="0" group="1" material="white_bottle_red_main" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" mesh="white_bottle_red_cork_vis" conaffinity="0" contype="0" group="1" material="white_bottle_red_cork" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" mesh="white_bottle_red_logo_vis" conaffinity="0" contype="0" group="1" material="white_bottle_red_logo" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.3 0.8 0.3 1" mesh="shape_collision_3" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.3 0.8 0.3 1" mesh="shape_collision_4" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.3 0.8 0.3 1" mesh="shape_collision_5" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.3 0.8 0.3 1" mesh="shape_collision_6" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.3 0.8 0.3 1" mesh="shape_collision_7" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.3 0.8 0.3 1" mesh="shape_collision_8" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.3 0.8 0.3 1" mesh="shape_collision_9" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.3 0.8 0.3 1" mesh="shape_collision_10" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.3 0.8 0.3 1" mesh="shape_collision_11" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.3 0.8 0.3 1" mesh="shape_collision_12" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.3 0.8 0.3 1" mesh="shape_collision_13" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.3 0.8 0.3 1" mesh="shape_collision_14" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.3 0.8 0.3 1" mesh="shape_collision_15" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.3 0.8 0.3 1" mesh="shape_collision_16" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.3 0.8 0.3 1" mesh="shape_collision_17" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.3 0.8 0.3 1" mesh="shape_collision_18" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.3 0.8 0.3 1" mesh="shape_collision_19" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.3 0.8 0.3 1" mesh="shape_collision_20" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.3 0.8 0.3 1" mesh="shape_collision_21" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.3 0.8 0.3 1" mesh="shape_collision_22" />
+        <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" group="0" rgba="0.3 0.8 0.3 1" mesh="shape_collision_23" />
+      </body>
+      <site rgba="0 0 0 0" size="0.005" pos="0 -1.72221311e-06 -0.0576" name="bottom_site" />
+      <site rgba="0 0 0 0" size="0.005" pos="0 1.35821502e-05 0.0384" name="top_site" />
+      <site rgba="0 0 0 0" size="0.005" pos="0.0246763961 0.0246746739 0" name="horizontal_radius_site" />
+    </body>
+  </worldbody>
+</mujoco>

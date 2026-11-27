@@ -157,6 +157,7 @@
         (:variant restricted_approach_or_path)
         (:constraints initial_collision_free ik_reachable full_path_exists)
         (:params
+          (:barrier_height_offset_m 0.2)
           (:interaction_mode placement)
           (:barrier_scale 0.65)
           (:barrier_path_fraction 0.35)

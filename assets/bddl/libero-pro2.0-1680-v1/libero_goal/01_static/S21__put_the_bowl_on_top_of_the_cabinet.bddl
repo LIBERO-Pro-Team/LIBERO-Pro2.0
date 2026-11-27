@@ -1,6 +1,6 @@
 (define (problem LIBERO_Tabletop_Manipulation)
   (:domain robosuite)
-  (:language Put the bowl on the top of the drawer)
+  (:language put the black bowl on top of the cabinet)
     (:regions
       (plate_region
           (:target main_table)
@@ -330,7 +330,7 @@
         (:params
           (:interaction_mode placement)
           (:source Put_the_bowl_on_the_top_of_the_drawer)
-          (:value please_Put_the_bowl_on_the_top_of_the_drawer)
+          (:value Place_the_black_bowl_on_the_top_surface_of_the_cabinet)
         )
       )
       (D01
