@@ -13,6 +13,9 @@ def test_session_request_rejects_unsupported_options() -> None:
     assert CreateSessionRequest(variant="s01").variant == "S01"
     assert CreateSessionRequest(variant="S22").variant == "S22"
     assert CreateSessionRequest(variant="d20").variant == "D20"
+    assert CreateSessionRequest(variant="d19").variant == "D19"
+    with pytest.raises(ValidationError):
+        CreateSessionRequest(variant="D21")
     with pytest.raises(ValidationError):
         CreateSessionRequest(variant="S23")
     with pytest.raises(ValidationError):

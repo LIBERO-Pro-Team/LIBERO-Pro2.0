@@ -220,8 +220,8 @@ COVERAGE = (
     coverage("D16", "runtime_state", note="Apply a bounded takeover trajectory or reachable state displacement."),
     coverage("D17", "runtime_state", note="Inject a recoverable failed-grasp result state."),
     coverage("D18", "runtime_state", note="Place the carried object at a prevalidated reachable drop state."),
-    coverage("D19", "runtime_state", note="Inject a recoverable misplacement or incomplete insertion state."),
-    coverage("D21", "language_manifest", note="Update an equivalent instruction only when the policy exposes a runtime language API."),
+    coverage("D19", "runtime_state", note="Apply the configured robot displacement."),
+    coverage("D20", "language_manifest", note="Update an equivalent instruction only when the policy exposes a runtime language API."),
 )
 
 

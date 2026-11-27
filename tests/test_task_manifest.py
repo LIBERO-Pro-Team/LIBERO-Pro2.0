@@ -27,7 +27,7 @@ def test_published_manifest_contains_the_published_1688_task_set() -> None:
     assert sum(entry["case_id"] == "BASE" for entry in manifest.entries) == 40
     assert sum(str(entry["case_id"]).startswith("S") for entry in manifest.entries) == 863
     assert sum(str(entry["case_id"]).startswith("D") for entry in manifest.entries) == 785
-    assert not any(entry["case_id"] == "D19" for entry in manifest.entries)
+    assert not any(entry["case_id"] == "D21" for entry in manifest.entries)
     assert not any(
         entry["suite"] == "libero_10"
         and entry["base_task_id"] == 8

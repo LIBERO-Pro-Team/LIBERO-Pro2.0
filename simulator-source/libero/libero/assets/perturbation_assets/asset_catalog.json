@@ -713,8 +713,7 @@
       "perturbations": [
         "S07",
         "S09",
-        "D03",
-        "D19"
+        "D03"
       ],
       "readiness": "ready_mjcf"
     },
@@ -1487,10 +1486,10 @@
       "mechanism": "runtime_state",
       "asset_ids": [],
       "local_resources": [],
-      "note": "Inject a recoverable misplacement or incomplete insertion state."
+      "note": "Apply the configured robot displacement."
     },
     {
-      "id": "D21",
+      "id": "D20",
       "mechanism": "language_manifest",
       "asset_ids": [],
       "local_resources": [],

@@ -80,18 +80,18 @@ class CreateSessionRequest(BaseModel):
             return "base"
         normalized = normalized.upper()
         if len(normalized) != 3 or normalized[0] not in {"S", "D"}:
-            raise ValueError("variant must be base, S01-S22, or D01-D21")
+            raise ValueError("variant must be base, S01-S22, or D01-D20")
         try:
             index = int(normalized[1:])
         except ValueError as exc:
-            raise ValueError("variant must be base, S01-S22, or D01-D21") from exc
+            raise ValueError("variant must be base, S01-S22, or D01-D20") from exc
         valid = (
             normalized[0] == "S" and 1 <= index <= 22
         ) or (
-            normalized[0] == "D" and 1 <= index <= 21
+            normalized[0] == "D" and 1 <= index <= 20
         )
         if not valid:
-            raise ValueError("variant must be base, S01-S22, or D01-D21")
+            raise ValueError("variant must be base, S01-S22, or D01-D20")
         return normalized
 
     @validator("camera_names")

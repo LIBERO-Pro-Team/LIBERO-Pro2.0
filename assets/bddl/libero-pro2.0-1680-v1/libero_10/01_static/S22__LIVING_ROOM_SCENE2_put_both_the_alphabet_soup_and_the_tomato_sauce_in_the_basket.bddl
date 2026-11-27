@@ -132,7 +132,7 @@
   )
 
   (:perturbation_config
-    (:schema_version 5)
+    (:schema_version 6)
     (:profile nonphysical_shared_operator_schema)
     (:source_suite libero_10)
     (:source_task LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket)
@@ -524,16 +524,6 @@
         )
       )
       (D19
-        (:operator state_or_language_event)
-        (:targets alphabet_soup_1 basket_1)
-        (:trigger place_attempt)
-        (:variant misplace_partial_insert_or_wrong_receiver_result)
-        (:constraints correction_remains_possible)
-        (:params
-          (:interaction_mode placement)
-        )
-      )
-      (D20
         (:operator pose_transform)
         (:targets robot0)
         (:trigger robot_in_motion)
@@ -549,7 +539,7 @@
           (:penetration_tolerance_m 0.001)
         )
       )
-      (D21
+      (D20
         (:operator state_or_language_event)
         (:targets task_instruction)
         (:trigger task_phase)

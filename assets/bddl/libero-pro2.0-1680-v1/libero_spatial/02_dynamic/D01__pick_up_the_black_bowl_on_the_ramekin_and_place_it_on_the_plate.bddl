@@ -133,7 +133,7 @@
   )
 
   (:perturbation_config
-    (:schema_version 4)
+    (:schema_version 6)
     (:profile nonphysical_shared_operator_schema)
     (:source_suite libero_spatial)
     (:source_task pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate)
@@ -340,6 +340,18 @@
           (:value please_Pick_the_akita_black_bowl_on_the_ramekin_and_place_it_on_the_plate)
         )
       )
+      (S22
+        (:operator asset_or_appearance)
+        (:targets workspace_surface)
+        (:variant support_surface_texture_replacement)
+        (:constraints collision_geometry_unchanged friction_unchanged object_poses_unchanged)
+        (:params
+          (:interaction_mode placement)
+          (:material_id s22_table_texture)
+          (:texture_asset textures/table_light_wood.png)
+          (:texture_scale 2.0 2.0)
+        )
+      )
       (D01
         (:operator pose_transform)
         (:targets akita_black_bowl_1)
@@ -519,16 +531,22 @@
         )
       )
       (D19
-        (:operator state_or_language_event)
-        (:targets akita_black_bowl_1 plate_1)
-        (:trigger place_attempt)
-        (:variant misplace_partial_insert_or_wrong_receiver_result)
-        (:constraints correction_remains_possible)
+        (:operator pose_transform)
+        (:targets robot0)
+        (:trigger robot_in_motion)
+        (:variant collision_induced_reachable_joint_displacement)
+        (:constraints single_trigger joint_limits collision_free no_self_collision workspace_clearance)
         (:params
           (:interaction_mode placement)
+          (:trigger_eef_motion_m 0.012)
+          (:trigger_action_norm 0.025)
+          (:joint_delta_rad 0.1)
+          (:min_eef_displacement_m 0.035)
+          (:min_workspace_clearance_m 0.035)
+          (:penetration_tolerance_m 0.001)
         )
       )
-      (D21
+      (D20
         (:operator state_or_language_event)
         (:targets task_instruction)
         (:trigger task_phase)

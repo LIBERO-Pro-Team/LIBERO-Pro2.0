@@ -86,7 +86,7 @@
   )
 
   (:perturbation_config
-    (:schema_version 5)
+    (:schema_version 6)
     (:profile nonphysical_shared_operator_schema)
     (:source_suite libero_10)
     (:source_task STUDY_SCENE1_pick_up_the_book_and_place_it_in_the_back_compartment_of_the_caddy)
@@ -478,16 +478,6 @@
         )
       )
       (D19
-        (:operator state_or_language_event)
-        (:targets black_book_1 desk_caddy_1)
-        (:trigger place_attempt)
-        (:variant misplace_partial_insert_or_wrong_receiver_result)
-        (:constraints correction_remains_possible)
-        (:params
-          (:interaction_mode placement)
-        )
-      )
-      (D20
         (:operator pose_transform)
         (:targets robot0)
         (:trigger robot_in_motion)
@@ -503,7 +493,7 @@
           (:penetration_tolerance_m 0.001)
         )
       )
-      (D21
+      (D20
         (:operator state_or_language_event)
         (:targets task_instruction)
         (:trigger task_phase)

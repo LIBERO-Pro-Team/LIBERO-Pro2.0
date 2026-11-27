@@ -52,5 +52,5 @@ def test_held_out_planning_retains_all_cases_and_published_step_limits() -> None
     assert all(episode["max_steps"] == limits[episode["suite"]] for episode in plan.episodes)
     assert plan.selection["benchmark_split"]["name"] == "test"
     variants = {episode["variant"] for episode in plan.episodes}
-    assert {"S22", "D20", "D21"} <= variants
-    assert "D19" not in variants
+    assert {"S22", "D19", "D20"} <= variants
+    assert "D21" not in variants

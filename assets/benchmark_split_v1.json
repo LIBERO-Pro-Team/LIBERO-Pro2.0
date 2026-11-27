@@ -6,7 +6,7 @@
   "case_groups": {
     "base": ["BASE"],
     "static": ["S01-S22"],
-    "dynamic": ["D01-D18", "D20-D21"]
+    "dynamic": ["D01-D20"]
   },
   "splits": {
     "train": {

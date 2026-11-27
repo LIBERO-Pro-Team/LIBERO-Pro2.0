@@ -373,10 +373,10 @@ def _normalize_case_id(value: Any) -> str:
             raise ValueError(f"Invalid case id {value!r}") from exc
         if normalized[0] == "S" and 1 <= number <= 22:
             return f"{normalized[0]}{number:02d}"
-        if normalized[0] == "D" and 1 <= number <= 21:
+        if normalized[0] == "D" and 1 <= number <= 20:
             return f"{normalized[0]}{number:02d}"
     raise ValueError(
-        f"Invalid case id {value!r}; expected base, S01-S22, or D01-D21"
+        f"Invalid case id {value!r}; expected base, S01-S22, or D01-D20"
     )
 
 

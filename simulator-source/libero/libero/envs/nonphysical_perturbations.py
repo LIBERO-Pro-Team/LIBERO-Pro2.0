@@ -12,6 +12,10 @@ import numpy as np
 
 ALL_CASE_IDS = tuple(
     [f"S{index:02d}" for index in range(1, 23)]
+    + [f"D{index:02d}" for index in range(1, 21)]
+)
+SCHEMA5_CASE_IDS = tuple(
+    [f"S{index:02d}" for index in range(1, 23)]
     + [f"D{index:02d}" for index in range(1, 22)]
 )
 LEGACY_CASE_IDS = tuple(
@@ -20,7 +24,7 @@ LEGACY_CASE_IDS = tuple(
     + ["D21"]
 )
 
-CASE_MECHANISMS = {
+_LEGACY_CASE_MECHANISMS = {
     "S01": ("pose",),
     "S02": ("pose",),
     "S03": ("asset", "pose"),
@@ -64,6 +68,11 @@ CASE_MECHANISMS = {
     "D19": ("state_event",),
     "D20": ("robot_state",),
     "D21": ("language",),
+}
+
+CASE_MECHANISMS = {
+    case: _LEGACY_CASE_MECHANISMS[{"D19": "D20", "D20": "D21"}.get(case, case)]
+    for case in ALL_CASE_IDS
 }
 
 CASE_ASSETS = {
@@ -116,6 +125,12 @@ class ExecutionPlan:
     trigger: str = "none"
     params: dict[str, Any] = field(default_factory=dict)
     constraints: tuple[str, ...] = ()
+    legacy_case_id: str | None = None
+
+    @property
+    def execution_case_id(self) -> str:
+        """Keep historical dispatch stable while publishing contiguous IDs."""
+        return self.legacy_case_id or self.case_id
 
 
 def describe_execution_plan(
@@ -511,20 +526,29 @@ def build_execution_plan(
             assets=(),
             trigger="none",
         )
-    if case_id not in CASE_MECHANISMS:
-        raise PerturbationConfigurationError(f"Unsupported perturbation case {case_id}")
-
     entries = _case_entries(config)
     try:
         schema_version = int(config.get("schema_version", 4))
     except (TypeError, ValueError):
         schema_version = 4
-    required_cases = ALL_CASE_IDS if schema_version >= 5 else LEGACY_CASE_IDS
+    public_case_id = case_id
+    if schema_version >= 6:
+        if case_id not in ALL_CASE_IDS:
+            raise PerturbationConfigurationError(f"Unsupported perturbation case {case_id}")
+        required_cases = ALL_CASE_IDS
+    else:
+        required_cases = SCHEMA5_CASE_IDS if schema_version >= 5 else LEGACY_CASE_IDS
     missing = set(required_cases) - set(entries)
     if missing:
         raise PerturbationConfigurationError(
             f"Schema is missing perturbation definitions: {sorted(missing)}"
         )
+    if schema_version >= 6:
+        migration = {"D19": "D20", "D20": "D21"}
+        entries = {migration.get(key, key): value for key, value in entries.items()}
+        case_id = migration.get(case_id, case_id)
+    if case_id not in _LEGACY_CASE_MECHANISMS:
+        raise PerturbationConfigurationError(f"Unsupported perturbation case {public_case_id}")
     fields = entries[case_id]
     operator = str(fields.get("operator", ""))
     variant = str(fields.get("variant", ""))
@@ -705,7 +729,8 @@ def build_execution_plan(
 
     constraints = _name_tuple(fields.get("constraints"))
     return ExecutionPlan(
-        case_id=case_id,
+        case_id=public_case_id,
+        legacy_case_id=case_id if case_id != public_case_id else None,
         schedule="static" if case_id.startswith("S") else "dynamic",
         operator=operator,
         variant=variant,
@@ -716,7 +741,7 @@ def build_execution_plan(
             else None
         ),
         references=plan_references,
-        mechanisms=CASE_MECHANISMS[case_id],
+        mechanisms=_LEGACY_CASE_MECHANISMS[case_id],
         assets=tuple(assets),
         trigger=str(fields.get("trigger", "task_phase" if staged else "reset")),
         params=params,
@@ -3181,9 +3206,9 @@ class NonPhysicalPerturbationRuntime:
 
     def begin_rollout(self, env: Any) -> None:
         """Start perturbation timing after environment-only settling steps."""
-        if not self.plan.case_id.startswith("D"):
+        if not self.plan.execution_case_id.startswith("D"):
             self._clear_temporal_state()
-            if self.plan.case_id == "S10" and _param_bool(
+            if self.plan.execution_case_id == "S10" and _param_bool(
                 self.plan.params, "zero_initial_asset_velocity", False
             ):
                 # Settling may leave residual speed; do not pin objects during play.
@@ -3214,7 +3239,7 @@ class NonPhysicalPerturbationRuntime:
         persistent_obstacle = self._persistent_d03_obstacle_name()
         if self._staged_persistent_obstacle is not None:
             self._restore_staged_persistent_obstacle_physics(env)
-        preserve_settled = self.plan.case_id == "D03" and _param_bool(
+        preserve_settled = self.plan.execution_case_id == "D03" and _param_bool(
             self.plan.params, "preserve_settled_task_poses", False
         )
         if self._dynamic_applied or persistent_obstacle is not None:
@@ -3231,7 +3256,7 @@ class NonPhysicalPerturbationRuntime:
             self._stage_persistent_obstacle(env, persistent_obstacle)
         if preserve_settled:
             self._log_once("settled_task_poses_preserved", 0)
-        if self.plan.case_id == "D20":
+        if self.plan.execution_case_id == "D20":
             try:
                 self._initial_eef_position = np.asarray(
                     env.sim.data.site_xpos[env.robots[0].eef_site_id],
@@ -3239,11 +3264,11 @@ class NonPhysicalPerturbationRuntime:
                 ).copy()
             except Exception as exc:
                 raise PerturbationValidationError(
-                    "D20 requires a valid robot end-effector site"
+                    f"{self.plan.case_id} requires a valid robot end-effector site"
                 ) from exc
 
     def _persistent_d03_obstacle_name(self) -> str | None:
-        if self.plan.case_id != "D03":
+        if self.plan.execution_case_id != "D03":
             return None
         if _param_bool(self.plan.params, "persistent_existing_obstacle", False):
             if len(self.plan.references) != 1:
@@ -3458,16 +3483,16 @@ class NonPhysicalPerturbationRuntime:
         return self._dynamic_event_step is not None and step == self._dynamic_event_step
 
     def _event_duration_steps(self) -> int:
-        if self.plan.case_id == "D15":
+        if self.plan.execution_case_id == "D15":
             _, stale_steps = self._d15_chunk_config()
             return stale_steps
         default_duration = {
             "D14": 1,
             "D16": 6,
             "D17": 40,
-        }.get(self.plan.case_id, self.EVENT_END - self.EVENT_START)
+        }.get(self.plan.execution_case_id, self.EVENT_END - self.EVENT_START)
         duration_key = "event_duration_steps"
-        if self.plan.case_id == "D16" and "takeover_duration_steps" in self.plan.params:
+        if self.plan.execution_case_id == "D16" and "takeover_duration_steps" in self.plan.params:
             duration_key = "takeover_duration_steps"
         try:
             return max(
@@ -3557,7 +3582,7 @@ class NonPhysicalPerturbationRuntime:
     def transform_observation(
         self, observation: dict[str, Any], step: int
     ) -> dict[str, Any]:
-        case_id = self.plan.case_id
+        case_id = self.plan.execution_case_id
         out = self._copy_observation(observation)
         image_keys = self._image_keys(out)
 
@@ -3756,7 +3781,7 @@ class NonPhysicalPerturbationRuntime:
 
     def transform_action(self, action: np.ndarray, step: int) -> np.ndarray:
         current = np.asarray(action, dtype=np.float64).copy()
-        case_id = self.plan.case_id
+        case_id = self.plan.execution_case_id
         previous = None if self.previous_action is None else self.previous_action.copy()
 
         if case_id == "S20":
@@ -3858,7 +3883,7 @@ class NonPhysicalPerturbationRuntime:
     def transform_gripper_force_command(self, command: float, step: int) -> float:
         current = float(np.clip(command, 0.0, 1.0))
         previous = self.previous_gripper_force
-        case_id = self.plan.case_id
+        case_id = self.plan.execution_case_id
 
         if case_id == "S20":
             delay = _param_int(self.plan.params, "delay_steps", 1)
@@ -3927,14 +3952,14 @@ class NonPhysicalPerturbationRuntime:
         return current
 
     def language_instruction(self, original: str, step: int) -> str:
-        if self.plan.case_id == "S21":
+        if self.plan.execution_case_id == "S21":
             value = str(self.plan.params.get("value", "")).replace("_", " ").strip()
             if not value:
                 raise PerturbationConfigurationError("S21 needs an equivalent language value")
             self._log_once("semantic_paraphrase", step)
             return value
         if (
-            self.plan.case_id == "D21"
+            self.plan.execution_case_id == "D21"
             and self._dynamic_event_step is not None
             and step >= self._dynamic_event_step
         ):
@@ -3942,7 +3967,7 @@ class NonPhysicalPerturbationRuntime:
                 self.plan.params.get("value", "Please_continue")
             ).replace("_", " ").strip()
             if not value:
-                raise PerturbationConfigurationError("D21 needs a non-empty language value")
+                raise PerturbationConfigurationError(f"{self.plan.case_id} needs a non-empty language value")
             self._log_once("runtime_language_clarification", step)
             if "{instruction}" in value:
                 return value.replace("{instruction}", original)
@@ -3990,7 +4015,7 @@ class NonPhysicalPerturbationRuntime:
         qpos_indices = [int(index) for index in robot._ref_joint_pos_indexes]
         qvel_indices = [int(index) for index in robot._ref_joint_vel_indexes]
         if not qpos_indices:
-            raise PerturbationValidationError("D20 robot has no controllable arm joints")
+            raise PerturbationValidationError(f"{self.plan.case_id} robot has no controllable arm joints")
 
         data = env.sim.data
         before_qpos = np.asarray(data.qpos[qpos_indices], dtype=np.float64).copy()
@@ -4082,11 +4107,11 @@ class NonPhysicalPerturbationRuntime:
         data.qvel[qvel_indices] = before_qvel
         env.sim.forward()
         raise PerturbationValidationError(
-            "No collision-free D20 robot displacement satisfies the configured limits"
+            f"No collision-free {self.plan.case_id} robot displacement satisfies the configured limits"
         )
 
     def apply_static(self, env: Any) -> None:
-        case_id = self.plan.case_id
+        case_id = self.plan.execution_case_id
         _configure_contact_solver(env, self.plan)
         if not case_id.startswith("S"):
             self._stage_dynamic_assets(env)
@@ -4961,14 +4986,14 @@ class NonPhysicalPerturbationRuntime:
             name = _injected_name(self.plan, index)
             if _entity_exists(env, name):
                 position, quat = _entity_pose(env, name)
-                if self.plan.case_id == "D03" and _param_bool(
+                if self.plan.execution_case_id == "D03" and _param_bool(
                     self.plan.params, "persistent_movable_asset", False
                 ):
                     # This free-joint asset must stay above the scene until
                     # _stage_persistent_obstacle disables its collisions.
                     self._saved_poses[name] = (position, quat)
                     continue
-                if self.plan.case_id == "D06":
+                if self.plan.execution_case_id == "D06":
                     anchors = _name_tuple(
                         self.plan.params.get("asset_initial_anchor")
                     )
@@ -5129,7 +5154,7 @@ class NonPhysicalPerturbationRuntime:
         env.sim.forward()
 
     def before_simulation_step(self, env: Any, step: int) -> None:
-        case_id = self.plan.case_id
+        case_id = self.plan.execution_case_id
         if not case_id.startswith("D"):
             return
         if self._staged_persistent_obstacle is not None:
@@ -5750,7 +5775,7 @@ class NonPhysicalPerturbationRuntime:
         self._dynamic_applied = True
 
     def _dynamic_triggered(self, env: Any, step: int) -> bool:
-        case_id = self.plan.case_id
+        case_id = self.plan.execution_case_id
         target = next(
             (name for name in self.plan.targets if _entity_exists(env, name)), None
         )
@@ -5786,7 +5811,7 @@ class NonPhysicalPerturbationRuntime:
                 )
                 if threshold <= 0.0:
                     raise PerturbationConfigurationError(
-                        "D20 trigger_distance_m must be positive"
+                        f"{self.plan.case_id} trigger_distance_m must be positive"
                     )
                 return bool(np.linalg.norm(eef - configured_anchor) <= threshold)
             if self._initial_eef_position is None:

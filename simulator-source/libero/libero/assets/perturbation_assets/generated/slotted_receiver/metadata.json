@@ -4,8 +4,7 @@
   "perturbations": [
     "S07",
     "S09",
-    "D03",
-    "D19"
+    "D03"
   ],
   "parameters": {
     "inner_half_width": 0.036,

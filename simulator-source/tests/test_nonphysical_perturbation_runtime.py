@@ -244,7 +244,7 @@ class SchemaExecutionPlanTests(unittest.TestCase):
             seen,
             {f"S{i:02d}" for i in range(1, 23)}
             | {f"D{i:02d}" for i in range(1, 19)}
-            | {"D20", "D21"},
+            | {"D19", "D20"},
         )
 
     def test_only_the_selected_case_is_active(self):
