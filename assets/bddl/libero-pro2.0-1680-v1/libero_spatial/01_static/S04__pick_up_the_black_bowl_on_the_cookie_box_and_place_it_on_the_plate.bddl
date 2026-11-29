@@ -188,6 +188,7 @@
         (:variant planar_object_position_swap)
         (:constraints same_support_surface collision_free task_completable)
         (:params
+          (:ground_swapped_stack true)
           (:interaction_mode placement)
           (:swap_xy 0.0 0.0)
           (:grounded_swap true)

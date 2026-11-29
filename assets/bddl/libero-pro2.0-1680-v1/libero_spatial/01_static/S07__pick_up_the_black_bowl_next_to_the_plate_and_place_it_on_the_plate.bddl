@@ -217,6 +217,8 @@
         (:parts opening rim contain_region)
         (:variant functional_part_geometry)
         (:params
+          (:repair_initial_table_support true)
+          (:exact_initial_mesh_support true)
           (:task_local_geometry_repair true)
           (:retry_placement_sampling true)
           (:interaction_mode placement)

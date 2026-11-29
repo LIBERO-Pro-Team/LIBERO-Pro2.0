@@ -224,6 +224,8 @@
         (:targets alphabet_soup_1)
         (:variant scale_or_aspect_ratio)
         (:params
+          (:repair_initial_table_support true)
+          (:exact_initial_mesh_support true)
           (:interaction_mode placement)
           (:geometry_factors 1.28 1.28 0.72)
         )

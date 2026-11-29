@@ -2694,6 +2694,10 @@ def _single_support_group_swap_transform(
             )
         after[name], ground_geoms[name] = grounded
     after[first] = after[support] + relative_position
+    if _param_bool(params, "ground_swapped_stack", False):
+        target_bottom, _ = _entity_vertical_offsets(env, first)
+        _, support_top = _entity_vertical_offsets(env, support)
+        after[first][2] = after[support][2] + support_top - target_bottom + .001
     ignored = (*moved, first_ground, second_ground)
     if any(
         not _candidate_is_clear(env, name, after[name][:2], minimum_gap, ignored=ignored)
@@ -3141,6 +3145,7 @@ class NonPhysicalPerturbationRuntime:
         if self._baseline_model_id != model_id:
             self.capture_model_baseline(env)
             return
+        self._restore_staged_persistent_obstacle_physics(env)
         for model_field, value in self._model_baseline.items():
             getattr(model, model_field)[:] = value
 
