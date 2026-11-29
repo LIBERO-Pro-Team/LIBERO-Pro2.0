@@ -1368,10 +1368,7 @@ def _restore_geometry_initial_relations(env: Any, plan: ExecutionPlan) -> dict[s
             if int(model.jnt_type[jid]) != 2:
                 continue
             qa = int(model.jnt_qposadr[jid])
-            # Keep an initially open drawer overlapping its cabinet even when
-            # the cabinet's depth was reduced by a geometry perturbation.
-            minimum = max(float(model.jnt_range[jid, 0]) * .65, -.09)
-            data.qpos[qa] = max(float(data.qpos[qa]), minimum)
+            data.qpos[qa] = np.clip(float(data.qpos[qa]), *model.jnt_range[jid])
             data.qvel[int(model.jnt_dofadr[jid])] = 0.0
     env.sim.forward()
     for state in relations:

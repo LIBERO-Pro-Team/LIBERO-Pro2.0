@@ -198,7 +198,7 @@
           (:scale_rotated_boxes_in_body_axes true)
           (:articulation_joint_range_scale 0.9)
           (:scale_compiled_geometry true)
-          (:initial_drawer_position_m -0.09)
+          (:initial_drawer_position_m -0.144)
           (:initial_drawer_region white_cabinet_1_bottom_region)
           (:interaction_mode placement)
           (:target_geometry_factors 1.08 1.08 1.0)
