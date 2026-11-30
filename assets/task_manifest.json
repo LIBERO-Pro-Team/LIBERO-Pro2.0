@@ -2036,7 +2036,7 @@
       "case_id": "S07",
       "case_kind": "static",
       "bddl_path": "bddl/libero-pro2.0-1680-v1/libero_10/01_static/S07__KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it.bddl",
-      "bddl_sha256": "8fd25f516b16d11b068f9ba4cdd34853f90116953c4f45bdb4a1f4251915ee8c",
+      "bddl_sha256": "ea6c95279563c98b1b5e278b4c17e6ddd0f941b672ab4a962002222ee1763795",
       "task_version": "libero-pro2.0-1706-v1",
       "max_steps": 520,
       "reset_stabilization_steps": 10,
@@ -21947,5 +21947,5 @@
       "action_schema_version": "libero_action_v1"
     }
   ],
-  "environment_revision": "redesign-review-20261129-v14-initial-open"
+  "environment_revision": "redesign-review-20261130-v15-s07-clearance"
 }
