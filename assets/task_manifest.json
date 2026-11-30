@@ -2543,7 +2543,7 @@
       "case_id": "S03",
       "case_kind": "static",
       "bddl_path": "bddl/libero-pro2.0-1680-v1/libero_10/01_static/S03__LIVING_ROOM_SCENE5_put_the_white_mug_on_the_left_plate_and_put_the_yellow_and_white_mug_on_the_right_plate.bddl",
-      "bddl_sha256": "9e9133f6e24531e4239721fb61d345800a3ef19ca41ff4a4002f5118b8c39084",
+      "bddl_sha256": "40fd5aae45ac9b164fa87f90620fe6f9f2940b492f390ca8635374c8c050ccc9",
       "task_version": "libero-pro2.0-1706-v1",
       "max_steps": 520,
       "reset_stabilization_steps": 10,
@@ -8068,7 +8068,7 @@
       "case_id": "S08",
       "case_kind": "static",
       "bddl_path": "bddl/libero-pro2.0-1680-v1/libero_goal/01_static/S08__put_the_bowl_on_top_of_the_cabinet.bddl",
-      "bddl_sha256": "4d1de6d0058a57a0c68fcfc1405e9d02e70b1a8bb22421915b4ccf2f3d2a7798",
+      "bddl_sha256": "b8727366c3ca3f5ef1610913657f639dd3d04de5e0bfca150b9d12fbc16d67c4",
       "task_version": "libero-pro2.0-1706-v1",
       "max_steps": 300,
       "reset_stabilization_steps": 10,
@@ -21947,5 +21947,5 @@
       "action_schema_version": "libero_action_v1"
     }
   ],
-  "environment_revision": "redesign-review-20261130-v16-s07-handle-clearance"
+  "environment_revision": "redesign-review-20261130-v17-initial-pose"
 }

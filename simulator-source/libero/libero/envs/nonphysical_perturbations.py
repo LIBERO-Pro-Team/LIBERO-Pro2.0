@@ -1449,7 +1449,7 @@ def _restore_geometry_initial_relations(env: Any, plan: ExecutionPlan) -> dict[s
             _zero_entity_free_joint_velocity(env, name)
     if _param_bool(plan.params, "repair_initial_table_support", False):
         # A wider object can overlap a neighbour even after both are grounded.
-        # Move only this plan's table targets by the nearest clear XY offset.
+        # Move selected table objects by the nearest clear XY offset.
         # This runs once per reset, never during policy actions.
         table_targets = {
             state[1] for state in relations
@@ -1458,6 +1458,18 @@ def _restore_geometry_initial_relations(env: Any, plan: ExecutionPlan) -> dict[s
             and state[2] in getattr(env, "object_sites_dict", {})
             and env.object_sites_dict[state[2]].parent_name is None
         }
+        if "initial_table_clearance_targets" in plan.params:
+            table_objects = {
+                state[1] for state in relations
+                if len(state) == 3 and state[0].lower() == "on"
+                and state[2] in getattr(env, "object_sites_dict", {})
+                and env.object_sites_dict[state[2]].parent_name is None
+            }
+            table_targets = set(_name_tuple(plan.params["initial_table_clearance_targets"]))
+            if not table_targets or not table_targets <= table_objects:
+                raise PerturbationConfigurationError(
+                    "initial_table_clearance_targets must name objects initially on the table"
+                )
         for name in sorted(table_targets & set(getattr(env, "objects_dict", {}))):
             if not _entity_deep_contacts(env, name, tolerance=.0005):
                 continue

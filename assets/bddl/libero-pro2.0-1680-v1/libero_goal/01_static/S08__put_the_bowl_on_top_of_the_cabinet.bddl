@@ -220,6 +220,9 @@
         (:params
           (:task_local_geometry_repair true)
           (:retry_placement_sampling true)
+          (:repair_initial_table_support true)
+          (:exact_initial_mesh_support true)
+          (:initial_table_clearance_targets plate_1)
           (:interaction_mode placement)
           (:geometry_factors 1.28 1.28 0.72)
         )

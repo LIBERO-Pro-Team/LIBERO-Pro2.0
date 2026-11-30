@@ -9,6 +9,21 @@ from test_nonphysical_perturbation_runtime import ASSET_ROOT, PARSER, PUBLISHED_
 
 
 class RevisionIsolationTests(unittest.TestCase):
+    def test_bowl_clearance_override_is_only_enabled_for_cabinet_s08(self):
+        enabled = []
+        for path in PUBLISHED_BDDL_ROOT.rglob('*.bddl'):
+            config = PARSER.parse_bddl_perturbation_config(path)
+            plan = RUNTIME.build_execution_plan(config, ASSET_ROOT)
+            if 'initial_table_clearance_targets' in plan.params:
+                enabled.append(path.relative_to(PUBLISHED_BDDL_ROOT).as_posix())
+                self.assertEqual(plan.case_id, 'S08')
+                self.assertEqual(plan.targets, ('akita_black_bowl_1',))
+                self.assertEqual(tuple(plan.params['geometry_factors']), (1.28, 1.28, .72))
+                self.assertEqual(plan.params['initial_table_clearance_targets'], 'plate_1')
+                self.assertTrue(plan.params['repair_initial_table_support'])
+                self.assertTrue(plan.params['exact_initial_mesh_support'])
+        self.assertEqual(enabled, ['libero_goal/01_static/S08__put_the_bowl_on_top_of_the_cabinet.bddl'])
+
     def test_unmodified_s08_preserves_compiled_geometry_and_regions(self):
         path = next((PUBLISHED_BDDL_ROOT/'libero_object').rglob('S08__pick_up_the_alphabet_soup*.bddl'))
         plan = RUNTIME.build_execution_plan(PARSER.parse_bddl_perturbation_config(path), ASSET_ROOT)
