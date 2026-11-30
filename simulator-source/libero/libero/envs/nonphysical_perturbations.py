@@ -1257,11 +1257,11 @@ def _set_initial_drawer_position(env: Any, plan: ExecutionPlan) -> dict[str, flo
     region = plan.params.get("initial_drawer_region")
     if region is None:
         return {}
-    if plan.case_id != "S09":
-        raise PerturbationConfigurationError("initial_drawer_region requires S09")
+    if plan.case_id not in {"S07", "S09"}:
+        raise PerturbationConfigurationError("initial_drawer_region requires S07 or S09")
     site = getattr(env, "object_sites_dict", {}).get(str(region))
     if site is None or getattr(site, "parent_name", None) not in plan.targets:
-        raise PerturbationConfigurationError("initial_drawer_region must belong to an S09 target")
+        raise PerturbationConfigurationError("initial_drawer_region must belong to a configured target")
     joints = tuple(getattr(site, "joints", ()) or ())
     if len(joints) != 1:
         raise PerturbationConfigurationError("initial_drawer_region must have one slide joint")

@@ -179,8 +179,10 @@
           (:task_local_geometry_repair true)
           (:retry_placement_sampling true)
           (:interaction_mode placement)
-          (:geometry_factors 1.0 0.81 1.20)
-          (:goal_region_scale 1.0 0.81 1.20)
+          (:initial_drawer_position_m -0.1632)
+          (:initial_drawer_region white_cabinet_1_bottom_region)
+          (:geometry_factors 1.0 1.02 1.20)
+          (:goal_region_scale 1.0 1.02 1.20)
         )
       )
       (S08
