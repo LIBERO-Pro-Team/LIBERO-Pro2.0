@@ -3137,6 +3137,7 @@ class NonPhysicalPerturbationRuntime:
             tuple[tuple[int, int, int], ...],
         ] | None = None
         self._dynamic_active_goal_target: str | None = None
+        self._initial_yaw_reference: dict[str, np.ndarray] = {}
         self._baseline_model_id: int | None = None
         self._model_baseline: dict[str, np.ndarray] = {}
         self.set_seed(seed)
@@ -3192,6 +3193,7 @@ class NonPhysicalPerturbationRuntime:
         self._initial_eef_position = None
         self._staged_persistent_obstacle = None
         self._dynamic_active_goal_target = None
+        self._initial_yaw_reference.clear()
 
     def _clear_temporal_state(self) -> None:
         self.previous_action = None
@@ -4908,6 +4910,21 @@ class NonPhysicalPerturbationRuntime:
                     )
                 position, _ = _entity_pose(env, target)
                 _set_entity_pose(env, target, position, quaternion / norm)
+            if "initial_yaw_targets" in self.plan.params:
+                names = _name_tuple(self.plan.params["initial_yaw_targets"])
+                yaw = _required_param_float(self.plan.params, "initial_yaw_offset_rad")
+                if not names or not set(names) <= set(env.objects_dict):
+                    raise PerturbationConfigurationError(
+                        "S06 initial_yaw_targets must name existing scene objects"
+                    )
+                rotation = _yaw_quaternion(yaw)
+                for name in names:
+                    position, quaternion = _entity_pose(env, name)
+                    reference = self._initial_yaw_reference.setdefault(name, quaternion.copy())
+                    _set_entity_pose(
+                        env, name, position, _quaternion_multiply(rotation, reference)
+                    )
+                    _zero_entity_free_joint_velocity(env, name)
             if _param_bool(self.plan.params, "grounded_replacement", False):
                 position, quaternion = _entity_pose(env, target)
                 bottom_offset, _ = _entity_vertical_offsets(env, target)
