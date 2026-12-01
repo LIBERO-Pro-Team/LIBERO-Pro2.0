@@ -164,6 +164,7 @@
         (:targets wine_rack_1)
         (:variant xy_yaw)
         (:params
+          (:validate_pose_contacts true)
           (:interaction_mode placement)
           (:offset_xy 0.10 0.0)
           (:yaw_rad -0.24)

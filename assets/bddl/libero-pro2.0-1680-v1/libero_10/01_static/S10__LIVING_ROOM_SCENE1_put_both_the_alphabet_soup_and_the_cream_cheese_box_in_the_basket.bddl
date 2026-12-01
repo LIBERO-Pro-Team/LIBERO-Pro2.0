@@ -203,6 +203,7 @@
         (:references tomato_sauce_1)
         (:variant irrelevant_object_clutter)
         (:params
+          (:mesh_multiple_contacts true)
           (:interaction_mode placement)
           (:asset_count 2)
           (:clutter_minimum_gap_m 0.055)

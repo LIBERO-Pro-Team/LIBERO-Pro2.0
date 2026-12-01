@@ -199,6 +199,7 @@
         (:targets cream_cheese_1)
         (:variant same_class_or_unseen_instance)
         (:params
+          (:mesh_multiple_contacts true)
           (:task_local_geometry_repair true)
           (:retry_placement_sampling true)
           (:repair_initial_table_support true)

@@ -252,6 +252,7 @@
         (:references akita_black_bowl_2)
         (:variant same_class_or_visually_similar_distractor)
         (:params
+          (:mesh_multiple_contacts true)
           (:interaction_mode placement)
           (:asset_id prl/plastic_bowl)
           (:asset_scale 0.60)

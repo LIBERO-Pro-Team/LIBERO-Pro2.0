@@ -163,6 +163,7 @@
         (:targets chocolate_pudding_1)
         (:variant same_class_or_unseen_instance)
         (:params
+          (:asset_support_box 0.0187615603209 0.0119645865634 0.0005 -0.000389890745282 4.0689483285e-06 -0.0125596486032)
           (:initial_yaw_targets chocolate_pudding_1)
           (:initial_yaw_offset_rad 1.5707963267948966)
           (:task_local_geometry_repair true)

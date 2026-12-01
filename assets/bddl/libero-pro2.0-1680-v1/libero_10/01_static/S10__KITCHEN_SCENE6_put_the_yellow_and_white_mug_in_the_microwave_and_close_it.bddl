@@ -191,6 +191,7 @@
         (:references porcelain_mug_1)
         (:variant irrelevant_object_clutter)
         (:params
+          (:mesh_multiple_contacts true)
           (:interaction_mode placement)
           (:movable_asset true)
           (:physical_collision true)

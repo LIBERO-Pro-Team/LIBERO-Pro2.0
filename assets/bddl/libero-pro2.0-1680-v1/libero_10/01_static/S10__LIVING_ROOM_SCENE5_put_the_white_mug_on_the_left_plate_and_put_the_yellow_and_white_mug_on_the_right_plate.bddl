@@ -200,6 +200,7 @@
         (:references red_coffee_mug_1)
         (:variant irrelevant_object_clutter)
         (:params
+          (:mesh_multiple_contacts true)
           (:interaction_mode placement)
           (:support_surface table)
           (:movable_asset true)

@@ -27,9 +27,22 @@ class PublishedContactScopeTests(TestCase):
 
     def test_contact_solver_and_geometry_response_overrides_remain_task_local(self):
         summary = self.result["summary"]
-        expected = ["libero_10/task_8/S09"]
-        self.assertEqual(summary["active_solver_overrides"], expected)
-        self.assertEqual(summary["active_contact_overrides"], expected)
+        expected = {"libero_10/task_8/S09"}
+        groups = {
+            ("libero_10", "S06"): (1, 6, 7),
+            ("libero_goal", "S06"): (6,),
+            ("libero_10", "S10"): range(10),
+            ("libero_object", "S10"): (1, 7),
+            ("libero_spatial", "S10"): range(10),
+            ("libero_10", "S11"): (0, 4, 6, 7, 9),
+            ("libero_goal", "S11"): (0, 2, 9),
+            ("libero_object", "S11"): (1,),
+            ("libero_spatial", "S11"): (5, 9),
+        }
+        for (suite, case), task_ids in groups.items():
+            expected.update(f"{suite}/task_{task}/{case}" for task in task_ids)
+        self.assertEqual(set(summary["active_solver_overrides"]), expected)
+        self.assertEqual(set(summary["active_contact_overrides"]), expected)
 
     def test_dormant_catalogue_entries_do_not_enable_a_repair(self):
         rows = {row["instance"]: row for row in self.result["instances"]}

@@ -871,6 +871,24 @@ def inject_plan_assets(
                     raise PerturbationConfigurationError("S06 asset_axis_scale must be positive")
                 scale_axes = _scale_revised_object_axes if revised_geometry else _scale_mujoco_object_axes
                 scale_axes(replacement, tuple(factors))
+            if "asset_support_box" in plan.params:
+                if plan.case_id != "S06" or len(plan.targets) != 1:
+                    raise PerturbationConfigurationError("asset_support_box requires one S06 target")
+                support = _param_vector(plan.params, "asset_support_box", (0.,) * 6)
+                if np.any(support[:3] <= 0.):
+                    raise PerturbationConfigurationError("asset_support_box half sizes must be positive")
+                import xml.etree.ElementTree as ET
+
+                body = replacement.get_obj()
+                collision = next(geom for geom in body.iter("geom") if geom.get("group", "0") == "0")
+                attributes = {key: collision.get(key) for key in (
+                    "friction", "solref", "solimp", "condim", "contype", "conaffinity",
+                    "priority", "solmix", "margin", "gap",
+                ) if collision.get(key) is not None}
+                ET.SubElement(body, "geom", **attributes, name=f"{target}_flat_support",
+                    type="box", size=" ".join(map(str, support[:3])),
+                    pos=" ".join(map(str, support[3:])), group="0", rgba="0 0 0 0", mass="0")
+                replacement._contact_geoms.append("flat_support")
             if _param_bool(plan.params, "sampler_compatible", False):
                 # Keep the original placement envelope during reset. The
                 # compiled collision and visual geometry still come from the
@@ -1306,9 +1324,9 @@ def _configure_contact_solver(env: Any, plan: ExecutionPlan) -> None:
     )):
         return
     ratio = _param_float(plan.params, "contact_impedance_ratio", 20.0)
-    if plan.case_id != "S09" or not 1.0 <= ratio <= 20.0:
+    if plan.case_id not in {"S09", "S11"} or not 1.0 <= ratio <= 20.0:
         raise PerturbationConfigurationError(
-            "contact_impedance_ratio requires S09 and a value between 1 and 20"
+            "contact_impedance_ratio requires S09 or S11 and a value between 1 and 20"
         )
     timestep = plan.params.get("contact_simulation_timestep_s")
     if timestep is not None:
@@ -1732,6 +1750,42 @@ def _entity_has_penetrating_contact(
     """Compatibility predicate used by scene validation scripts."""
 
     return bool(_entity_deep_contacts(env, name, tolerance=tolerance))
+
+
+def _entity_has_non_support_contact(env: Any, name: str, support_geom: str) -> bool:
+    body_ids = set(_entity_body_ids(env, name))
+    model, data = env.sim.model, env.sim.data
+    for contact in data.contact[:data.ncon]:
+        first, second = int(contact.geom1), int(contact.geom2)
+        first_body, second_body = int(model.geom_bodyid[first]), int(model.geom_bodyid[second])
+        if (first_body in body_ids) == (second_body in body_ids):
+            continue
+        other = second if first_body in body_ids else first
+        other_body = int(model.geom_bodyid[other])
+        if support_geom not in {
+            str(model.geom_id2name(other) or ""), str(model.body_id2name(other_body) or "")
+        }:
+            return True
+    return False
+
+
+def _clutter_candidate_has_non_support_contact(
+    env: Any, name: str, support_geom: str
+) -> bool:
+    position, quaternion = _entity_pose(env, name)
+    margin = max(float(env.sim.model.geom_margin[g]) for g in _collision_geom_ids(env, name))
+    # Include the 3 mm placement clearance and the contact margin on settling.
+    heights = (0.0, *np.linspace(-0.003, 0.003 + 2.0 * margin, 7))
+    try:
+        for height in heights:
+            candidate = position.copy()
+            candidate[2] += height
+            _set_entity_pose(env, name, candidate, quaternion)
+            if _entity_has_non_support_contact(env, name, support_geom):
+                return True
+        return False
+    finally:
+        _set_entity_pose(env, name, position, quaternion)
 
 
 def _entity_has_support_contact(
@@ -2324,6 +2378,7 @@ def _safe_offset_pose(
     minimum_displacement: float = 0.0,
     baseline_deep_contacts: list[dict[str, Any]] | None = None,
     ignored: tuple[str, ...] = (),
+    candidate_quaternion: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     before, quat = _entity_pose(env, name)
     requested_array = np.asarray(requested, dtype=np.float64)
@@ -2352,7 +2407,7 @@ def _safe_offset_pose(
         candidate = before.copy()
         candidate[:2] += delta
         if _candidate_is_clear(env, name, candidate[:2], minimum_gap, ignored):
-            _set_entity_pose(env, name, candidate, quat)
+            _set_entity_pose(env, name, candidate, quat if candidate_quaternion is None else candidate_quaternion)
             if baseline_deep_contacts is not None:
                 baseline_depths = {
                     (str(item["first"]), str(item["second"])): float(item["depth_m"])
@@ -4153,6 +4208,11 @@ class NonPhysicalPerturbationRuntime:
     def apply_static(self, env: Any) -> None:
         case_id = self.plan.execution_case_id
         _configure_contact_solver(env, self.plan)
+        if _param_bool(self.plan.params, "mesh_multiple_contacts", False):
+            if case_id not in {"S06", "S10", "S11"}:
+                raise PerturbationConfigurationError("mesh_multiple_contacts requires S06, S10 or S11")
+            # MuJoCo mjENBL_MULTICCD resolves flat mesh support with multiple contacts.
+            env.sim.model.opt.enableflags |= 1 << 4
         if not case_id.startswith("S"):
             self._stage_dynamic_assets(env)
             persistent_obstacle = self._persistent_d03_obstacle_name()
@@ -4218,14 +4278,25 @@ class NonPhysicalPerturbationRuntime:
                 )
                 return
             before, original_quat = _entity_pose(env, target)
+            yaw = _param_float(self.plan.params, "yaw_rad", 0.32 if case_id == "S01" else -0.24)
+            candidate_quaternion = _quaternion_multiply(_yaw_quaternion(yaw), original_quat)
             requested_offset = _param_vector(
                 self.plan.params,
                 "offset_xy",
                 (0.075, 0.045),
             )
-            _, after, delta = _safe_offset_pose(
-                env, target, tuple(float(value) for value in requested_offset), ignored=self.plan.targets
-            )
+            if _param_bool(self.plan.params, "validate_pose_contacts", False):
+                if case_id != "S02":
+                    raise PerturbationConfigurationError("validate_pose_contacts requires S02")
+                _, after, delta = _safe_offset_pose(
+                    env, target, tuple(float(value) for value in requested_offset),
+                    ignored=self.plan.targets, baseline_deep_contacts=[],
+                    candidate_quaternion=candidate_quaternion,
+                )
+            else:
+                _, after, delta = _safe_offset_pose(
+                    env, target, tuple(float(value) for value in requested_offset), ignored=self.plan.targets
+                )
             if _param_bool(self.plan.params, "grounded_pose", False):
                 grounded = _grounded_entity_position(
                     env,
@@ -4246,16 +4317,11 @@ class NonPhysicalPerturbationRuntime:
                     support_geom=support_geom,
                     position=after.tolist(),
                 )
-            yaw = _param_float(
-                self.plan.params,
-                "yaw_rad",
-                0.32 if case_id == "S01" else -0.24,
-            )
             _set_entity_pose(
                 env,
                 target,
                 after,
-                _quaternion_multiply(_yaw_quaternion(yaw), original_quat),
+                candidate_quaternion,
             )
             self._log_once(
                 "static_pose_transform", 0, target=target, delta_xy=delta.tolist(), yaw=yaw
@@ -4727,7 +4793,12 @@ class NonPhysicalPerturbationRuntime:
                             candidate,
                             configured_quaternion,
                         )
-                        if _entity_deep_contacts(env, asset_name, tolerance=0.0015):
+                        if _entity_deep_contacts(env, asset_name, tolerance=0.0015) or (
+                            _param_bool(self.plan.params, "clear_initial_clutter_contacts", False)
+                            and _clutter_candidate_has_non_support_contact(
+                                env, asset_name, support_geom
+                            )
+                        ):
                             _set_entity_pose(
                                 env,
                                 asset_name,

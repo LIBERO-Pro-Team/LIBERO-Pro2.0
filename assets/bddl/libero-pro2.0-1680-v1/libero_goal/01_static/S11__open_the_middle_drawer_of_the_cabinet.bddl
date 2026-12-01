@@ -244,6 +244,7 @@
         (:references wooden_cabinet_1)
         (:variant same_class_or_visually_similar_distractor)
         (:params
+          (:contact_friction_cone pyramidal)
           (:restore_articulated_asset_joints true)
           (:interaction_mode articulation)
           (:asset_id libero/yellow_cabinet)

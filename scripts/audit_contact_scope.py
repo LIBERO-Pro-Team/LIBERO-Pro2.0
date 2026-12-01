@@ -20,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOLVER_KEYS = frozenset({
     "contact_impedance_ratio", "contact_simulation_timestep_s", "contact_friction_cone",
+    "mesh_multiple_contacts",
 })
 RECEIVER_KEYS = frozenset({"receiver_contact_time_constant_s", "receiver_contact_impedance"})
 CONTACT_KEYS = SOLVER_KEYS | RECEIVER_KEYS | {"table_contact_time_constant_s"}

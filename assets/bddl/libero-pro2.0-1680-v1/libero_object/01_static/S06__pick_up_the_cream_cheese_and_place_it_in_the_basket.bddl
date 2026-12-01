@@ -163,6 +163,7 @@
         (:targets cream_cheese_1)
         (:variant same_class_or_unseen_instance)
         (:params
+          (:asset_support_box 0.0192930679768 0.011378088966 0.0005 3.84114682674e-05 -7.94604420662e-06 -0.00851966347545)
           (:initial_yaw_targets cream_cheese_1)
           (:initial_yaw_offset_rad 1.5707963267948966)
           (:task_local_geometry_repair true)

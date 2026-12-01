@@ -200,6 +200,8 @@
         (:references cream_cheese_1)
         (:variant irrelevant_object_clutter)
         (:params
+          (:clear_initial_clutter_contacts true)
+          (:mesh_multiple_contacts true)
           (:interaction_mode placement)
           (:asset_count 3)
           (:clutter_minimum_gap_m 0.055)

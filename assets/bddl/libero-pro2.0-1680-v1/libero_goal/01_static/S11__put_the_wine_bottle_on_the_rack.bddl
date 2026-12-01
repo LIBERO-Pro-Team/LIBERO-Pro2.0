@@ -245,6 +245,7 @@
         (:references akita_black_bowl_1)
         (:variant same_class_or_visually_similar_distractor)
         (:params
+          (:mesh_multiple_contacts true)
           (:interaction_mode placement)
           (:asset_id prl/fuze_bottle)
           (:asset_scale 0.72)

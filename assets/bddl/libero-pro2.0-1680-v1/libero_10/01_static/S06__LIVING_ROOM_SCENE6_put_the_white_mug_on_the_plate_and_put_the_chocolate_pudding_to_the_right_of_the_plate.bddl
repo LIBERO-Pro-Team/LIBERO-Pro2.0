@@ -172,6 +172,7 @@
         (:targets porcelain_mug_1 chocolate_pudding_1)
         (:variant same_class_or_unseen_instance)
         (:params
+          (:mesh_multiple_contacts true)
           (:initial_yaw_targets chocolate_pudding_1)
           (:initial_yaw_offset_rad 1.5707963267948966)
           (:task_local_geometry_repair true)

@@ -209,6 +209,8 @@
         (:references alphabet_soup_1)
         (:variant same_class_or_visually_similar_distractor)
         (:params
+          (:clear_initial_clutter_contacts true)
+          (:mesh_multiple_contacts true)
           (:interaction_mode placement)
           (:asset_id prl/cracker_box)
           (:asset_scale 0.7)
