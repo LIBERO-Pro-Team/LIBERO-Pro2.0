@@ -131,3 +131,29 @@ def test_environment_settles_with_official_libero_noop_action() -> None:
             action,
             np.array([0, 0, 0, 0, 0, 0, -1], dtype=np.float32),
         )
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_persistent_obstacle_trigger_is_suspended_only_while_settling(fail: bool) -> None:
+    from types import SimpleNamespace
+
+    runtime = SimpleNamespace(
+        _persistent_d03_obstacle_name=lambda: "obstacle",
+        _suspend_persistent_obstacle_trigger=False,
+    )
+
+    class Environment:
+        env = SimpleNamespace(perturbation_runtime=runtime)
+
+        def step(self, action: np.ndarray):
+            assert runtime._suspend_persistent_obstacle_trigger
+            if fail:
+                raise RuntimeError("step failed")
+            return {}, 0., False, {}
+
+    if fail:
+        with pytest.raises(RuntimeError, match="step failed"):
+            _settle_environment(Environment())
+    else:
+        _settle_environment(Environment())
+    assert not runtime._suspend_persistent_obstacle_trigger

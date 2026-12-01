@@ -3137,6 +3137,7 @@ class NonPhysicalPerturbationRuntime:
             tuple[tuple[int, int, int], ...],
         ] | None = None
         self._dynamic_active_goal_target: str | None = None
+        self._suspend_persistent_obstacle_trigger = False
         self._initial_yaw_reference: dict[str, np.ndarray] = {}
         self._baseline_model_id: int | None = None
         self._model_baseline: dict[str, np.ndarray] = {}
@@ -3193,6 +3194,7 @@ class NonPhysicalPerturbationRuntime:
         self._initial_eef_position = None
         self._staged_persistent_obstacle = None
         self._dynamic_active_goal_target = None
+        self._suspend_persistent_obstacle_trigger = False
         self._initial_yaw_reference.clear()
 
     def _clear_temporal_state(self) -> None:
@@ -4133,6 +4135,9 @@ class NonPhysicalPerturbationRuntime:
         _configure_contact_solver(env, self.plan)
         if not case_id.startswith("S"):
             self._stage_dynamic_assets(env)
+            persistent_obstacle = self._persistent_d03_obstacle_name()
+            if persistent_obstacle is not None:
+                self._stage_persistent_obstacle(env, persistent_obstacle)
             return
 
         _restore_geometry_initial_relations(env, self.plan)
@@ -5240,6 +5245,8 @@ class NonPhysicalPerturbationRuntime:
                 _set_entity_pose(env, name, position, quat)
                 self._dynamic_restored = True
                 self._log_once("dynamic_asset_restored", step, asset=name)
+            return
+        if self._suspend_persistent_obstacle_trigger:
             return
         if not self._dynamic_triggered(env, step):
             return

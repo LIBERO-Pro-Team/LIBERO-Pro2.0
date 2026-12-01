@@ -180,8 +180,17 @@ def _scalar_info(info: Any) -> Dict[str, Any]:
 
 def _settle_environment(environment: Any) -> Any:
     raw: Any = None
-    for _ in range(LIBERO_SETTLING_STEPS):
-        raw, _, _, _ = environment.step(LIBERO_NOOP_ACTION.copy())
+    runtime = getattr(getattr(environment, "env", None), "perturbation_runtime", None)
+    persistent_obstacle = runtime is not None and runtime._persistent_d03_obstacle_name() is not None
+    if persistent_obstacle:
+        suspended = runtime._suspend_persistent_obstacle_trigger
+        runtime._suspend_persistent_obstacle_trigger = True
+    try:
+        for _ in range(LIBERO_SETTLING_STEPS):
+            raw, _, _, _ = environment.step(LIBERO_NOOP_ACTION.copy())
+    finally:
+        if persistent_obstacle:
+            runtime._suspend_persistent_obstacle_trigger = suspended
     return raw
 
 

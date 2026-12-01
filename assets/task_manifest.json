@@ -18728,7 +18728,7 @@
       "case_id": "D05",
       "case_kind": "dynamic",
       "bddl_path": "bddl/libero-pro2.0-1680-v1/libero_spatial/02_dynamic/D05__pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate.bddl",
-      "bddl_sha256": "002466476a78a97dade02649b94078ac882bb2a04ae604c4491259126e592ca2",
+      "bddl_sha256": "d621e8ea6c4f58eb088ad9f1497bd61d3f3e38cc6c2010b44f54f3d8ab0bbd5c",
       "task_version": "libero-pro2.0-1706-v1",
       "max_steps": 220,
       "reset_stabilization_steps": 10,

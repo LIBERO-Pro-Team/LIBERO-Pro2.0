@@ -403,7 +403,7 @@
           (:interaction_mode placement)
           (:lateral_offset_m 0.0)
           (:barrier_height_m -0.20)
-          (:asset_scale 2.15)
+          (:asset_scale 1.8)
           (:visual_only_asset false)
           (:physical_collision true)
           (:support_surface main_table)
