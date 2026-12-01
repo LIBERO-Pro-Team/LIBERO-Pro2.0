@@ -137,7 +137,7 @@
       )
       (S06
         (:operator asset_or_appearance)
-        (:targets moka_pot_1)
+        (:targets moka_pot_1 moka_pot_2)
         (:variant same_class_or_unseen_instance)
         (:params
           (:task_local_geometry_repair true)
@@ -146,8 +146,8 @@
           (:fixture_geometry_factors 1 1 1)
           (:sampler_compatible true)
           (:interaction_mode placement)
-          (:asset_id same_class/moka_pot)
-          (:asset_scale 1.0)
+          (:asset_id same_class/moka_pot same_class/moka_pot)
+          (:asset_scale 1.0 1.0)
         )
       )
       (S07

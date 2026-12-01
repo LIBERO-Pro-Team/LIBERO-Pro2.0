@@ -667,7 +667,25 @@ def build_execution_plan(
         )
         for index, asset_id in enumerate(asset_ids)
     ]
-    if case_id in {"S06", "S11"}:
+    replacement_targets = _name_tuple(fields.get("targets"))
+    if case_id == "S06" and len(replacement_targets) > 1:
+        replacement_ids = _name_tuple(params.get("asset_id"))
+        if len(set(replacement_targets)) != len(replacement_targets) or len(replacement_ids) != len(replacement_targets):
+            raise PerturbationConfigurationError(
+                "S06 requires one explicit asset_id for each distinct replacement target"
+            )
+        scales = params.get("asset_scale", 1.0)
+        scales = scales if isinstance(scales, list) else [scales] * len(replacement_targets)
+        if len(scales) != len(replacement_targets):
+            raise PerturbationConfigurationError("S06 requires one asset_scale per replacement target")
+        for target, asset_id, scale in zip(replacement_targets, replacement_ids, scales):
+            if asset_index.get(asset_id.casefold(), {}).get("semantic_class") != target.rsplit("_", 1)[0]:
+                raise PerturbationConfigurationError(
+                    f"S06 semantic class mismatch: {target!r} cannot be replaced by {asset_id!r}"
+                )
+            assets.append(_resolve_asset(asset_id, asset_root, asset_index,
+                staged=False, replacement=True, scale=float(scale)))
+    elif case_id in {"S06", "S11"}:
         source_suite = str(config.get("source_suite", ""))
         fixture_variant = params.get("fixture_variant") if case_id == "S06" else None
         fixture_distractor = case_id == "S11" and _param_bool(
@@ -807,11 +825,13 @@ def inject_plan_assets(
     replaced: list[str] = []
     for index, asset in enumerate(plan.assets):
         if asset.replacement:
-            if len(plan.targets) != 1:
+            if len(plan.targets) != 1 and not (
+                plan.case_id == "S06" and len(plan.targets) == len(plan.assets)
+            ):
                 raise PerturbationConfigurationError(
                     f"Replacement case {plan.case_id} must have exactly one target"
                 )
-            target = plan.targets[0]
+            target = plan.targets[index] if len(plan.targets) > 1 else plan.targets[0]
             entities = objects_dict
             fixture_replacement = bool(fixtures_dict and target in fixtures_dict)
             if fixture_replacement:
@@ -4913,8 +4933,9 @@ class NonPhysicalPerturbationRuntime:
                     raise PerturbationConfigurationError(
                         "S06 asset_quat must be non-zero"
                     )
-                position, _ = _entity_pose(env, target)
-                _set_entity_pose(env, target, position, quaternion / norm)
+                for target in self.plan.targets:
+                    position, _ = _entity_pose(env, target)
+                    _set_entity_pose(env, target, position, quaternion / norm)
             if "initial_yaw_targets" in self.plan.params:
                 names = _name_tuple(self.plan.params["initial_yaw_targets"])
                 yaw = _required_param_float(self.plan.params, "initial_yaw_offset_rad")
@@ -4931,60 +4952,65 @@ class NonPhysicalPerturbationRuntime:
                     )
                     _zero_entity_free_joint_velocity(env, name)
             if _param_bool(self.plan.params, "grounded_replacement", False):
-                position, quaternion = _entity_pose(env, target)
-                bottom_offset, _ = _entity_vertical_offsets(env, target)
-                grounded = _grounded_entity_position(
-                    env,
-                    target,
-                    position[:2],
-                    self.plan.params,
-                    ignored=(target,),
-                    # Keep the initial support level when the target is inside
-                    # an open drawer or beneath another shelf.
-                    maximum_support_height=(
-                        _param_float(self.plan.params, "grounded_maximum_support_height_m",
-                                     float(position[2] + bottom_offset + 0.03))
-                        if (_param_bool(self.plan.params, "task_local_geometry_repair", False)
-                            or "grounded_maximum_support_height_m" in self.plan.params)
+                for target in self.plan.targets:
+                    position, quaternion = _entity_pose(env, target)
+                    bottom_offset, _ = _entity_vertical_offsets(env, target)
+                    grounded = _grounded_entity_position(
+                        env,
+                        target,
+                        position[:2],
+                        self.plan.params,
+                        ignored=(target,),
+                        # Keep the initial support level when the target is inside
+                        # an open drawer or beneath another shelf.
+                        maximum_support_height=(
+                            _param_float(self.plan.params, "grounded_maximum_support_height_m",
+                                         float(position[2] + bottom_offset + 0.03))
+                            if (_param_bool(self.plan.params, "task_local_geometry_repair", False)
+                                or "grounded_maximum_support_height_m" in self.plan.params)
+                            else None
+                        ),
+                    )
+                    if grounded is None:
+                        raise PerturbationValidationError(
+                            f"S06 replacement target {target!r} has no configured support surface"
+                        )
+                    grounded_position, support_geom = grounded
+                    grounded_height_offset = _param_float(
+                        self.plan.params, "grounded_height_offset_m", 0.0
+                    )
+                    if grounded_height_offset < 0.0:
+                        raise PerturbationConfigurationError(
+                            "S06 grounded_height_offset_m must be nonnegative"
+                        )
+                    grounded_position[2] += grounded_height_offset
+                    _set_entity_pose(env, target, grounded_position, quaternion)
+                    self._log_once(
+                        (f"replacement_target_grounded:{target}"
+                         if len(self.plan.targets) > 1 else "replacement_target_grounded"),
+                        0,
+                        target=target,
+                        position=grounded_position.tolist(),
+                        support_geom=support_geom,
+                        xy_preserved=True,
+                        height_offset_m=grounded_height_offset,
+                    )
+            _restore_geometry_initial_relations(env, self.plan)
+            for index, target in enumerate(self.plan.targets):
+                asset = self.plan.assets[index] if self.plan.assets else None
+                self._log_once(
+                    (f"target_instance_replaced:{target}"
+                     if len(self.plan.targets) > 1 else "target_instance_replaced"),
+                    0,
+                    target=target,
+                    asset_id=asset.asset_id if asset else None,
+                    scale=asset.scale if asset else None,
+                    asset_quat=(
+                        self.plan.params.get("asset_quat")
+                        if "asset_quat" in self.plan.params
                         else None
                     ),
                 )
-                if grounded is None:
-                    raise PerturbationValidationError(
-                        f"S06 replacement target {target!r} has no configured support surface"
-                    )
-                grounded_position, support_geom = grounded
-                grounded_height_offset = _param_float(
-                    self.plan.params, "grounded_height_offset_m", 0.0
-                )
-                if grounded_height_offset < 0.0:
-                    raise PerturbationConfigurationError(
-                        "S06 grounded_height_offset_m must be nonnegative"
-                    )
-                grounded_position[2] += grounded_height_offset
-                _set_entity_pose(env, target, grounded_position, quaternion)
-                self._log_once(
-                    "replacement_target_grounded",
-                    0,
-                    target=target,
-                    position=grounded_position.tolist(),
-                    support_geom=support_geom,
-                    xy_preserved=True,
-                    height_offset_m=grounded_height_offset,
-                )
-            _restore_geometry_initial_relations(env, self.plan)
-            self._log_once(
-                "target_instance_replaced",
-                0,
-                target=target,
-                asset_id=self.plan.assets[0].asset_id if self.plan.assets else None,
-                scale=self.plan.assets[0].scale if self.plan.assets else None,
-                asset_quat=(
-                    self.plan.params.get("asset_quat")
-                    if "asset_quat" in self.plan.params
-                    else None
-                ),
-            )
         elif case_id in {"S07", "S08", "S09"}:
             self._log_once("precompiled_geometry_changed", 0, targets=list(self.plan.targets))
 
