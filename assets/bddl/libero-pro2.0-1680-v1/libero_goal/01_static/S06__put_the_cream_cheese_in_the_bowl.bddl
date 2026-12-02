@@ -199,6 +199,9 @@
         (:targets cream_cheese_1)
         (:variant same_class_or_unseen_instance)
         (:params
+          (:initial_yaw_targets cream_cheese_1)
+          (:initial_yaw_offset_rad 1.5707963267948966)
+          (:asset_axis_scale 1.04250992498819 1 1)
           (:mesh_multiple_contacts true)
           (:task_local_geometry_repair true)
           (:retry_placement_sampling true)

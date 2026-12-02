@@ -8,7 +8,7 @@ from test_nonphysical_perturbation_runtime import RUNTIME, PARSER, ASSET_ROOT, P
 
 
 class S06BoxYawTests(TestCase):
-    def test_yaw_is_enabled_only_for_the_six_requested_s06_tasks(self):
+    def test_yaw_is_enabled_only_for_the_requested_s06_tasks(self):
         manifest = json.loads((PUBLISHED_BDDL_ROOT.parents[1] / 'task_manifest.json').read_text())
         expected = {
             ('libero_object', 6): ('butter_1',),
@@ -17,6 +17,7 @@ class S06BoxYawTests(TestCase):
             ('libero_10', 7): ('cream_cheese_1',),
             ('libero_object', 1): ('cream_cheese_1',),
             ('libero_object', 8): ('chocolate_pudding_1',),
+            ('libero_goal', 6): ('cream_cheese_1',),
         }
         found = {}
         for row in manifest['tasks']:
