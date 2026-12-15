@@ -138,6 +138,8 @@ class LiberoEnvironmentAdapter(EnvironmentAdapter):
         terminated = bool(done or success)
         truncated = self._step_index >= self._max_steps and not terminated
         scalar_info = _scalar_info(info)
+        if (terminated or truncated) and isinstance(info, dict):
+            scalar_info.update(_terminal_perturbation_info(self._env.env, info.get("perturbation")))
         scalar_info["language_instruction"] = str(self._env.language_instruction)
         return {
             "observation": normalize_standard_observation(raw, self._camera_names),
@@ -166,6 +168,32 @@ class LiberoEnvironmentAdapter(EnvironmentAdapter):
                 sys.path.insert(0, root)
 
 
+def _terminal_perturbation_info(domain: Any, diagnostics: Any) -> Dict[str, Any]:
+    """Report trigger coverage without exposing simulator state during policy execution."""
+    if not isinstance(diagnostics, dict) or diagnostics.get("case_id") not in {"D03", "D17", "D18"}:
+        return {}
+    result = {"perturbation_trigger_step": diagnostics["trigger_step"]}
+    if diagnostics["case_id"] != "D03" or diagnostics["trigger_step"] is None:
+        return result
+
+    # Use the receiver selected at entry, including the second path in a multi-goal task.
+    for event in diagnostics["events"]:
+        if event["event"] != "persistent_dynamic_obstacle_entered":
+            continue
+        obstacle = event["obstacle"]
+        if obstacle not in domain.object_states_dict:
+            break
+        for goal in domain.parsed_problem["goal_state"]:
+            if len(goal) != 3 or goal[0] not in {"on", "in", "insupported"}:
+                continue
+            if goal[2] in (event["receiver"], event["anchor"]):
+                result["d03_obstacle_at_receiver"] = bool(
+                    domain._eval_predicate([goal[0], obstacle, goal[2]])
+                )
+                return result
+    return result
+
+
 def _scalar_info(info: Any) -> Dict[str, Any]:
     if not isinstance(info, dict):
         return {}
@@ -181,15 +209,16 @@ def _scalar_info(info: Any) -> Dict[str, Any]:
 def _settle_environment(environment: Any) -> Any:
     raw: Any = None
     runtime = getattr(getattr(environment, "env", None), "perturbation_runtime", None)
-    persistent_obstacle = runtime is not None and runtime._persistent_d03_obstacle_name() is not None
-    if persistent_obstacle:
+    if runtime is not None and runtime._persistent_d03_obstacle_name() is None:
+        runtime = None
+    if runtime is not None:
         suspended = runtime._suspend_persistent_obstacle_trigger
         runtime._suspend_persistent_obstacle_trigger = True
     try:
         for _ in range(LIBERO_SETTLING_STEPS):
             raw, _, _, _ = environment.step(LIBERO_NOOP_ACTION.copy())
     finally:
-        if persistent_obstacle:
+        if runtime is not None:
             runtime._suspend_persistent_obstacle_trigger = suspended
     return raw
 
