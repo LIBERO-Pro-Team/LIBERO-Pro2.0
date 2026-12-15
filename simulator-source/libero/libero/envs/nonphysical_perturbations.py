@@ -5911,6 +5911,22 @@ class NonPhysicalPerturbationRuntime:
         self._dynamic_event_step = int(step)
         self._dynamic_applied = True
 
+    def _confirmed_target_grasp(self, env: Any, target: str) -> bool:
+        """A hold command preserves the gripper state, which may also be open."""
+        action = self.previous_action
+        if action is None or not action.size or action[-1] < 0.0:
+            return False
+        gripper = getattr(env.robots[0], "gripper", None)
+        target_object = getattr(env, "objects_dict", {}).get(target)
+        check_grasp = getattr(env, "_check_grasp", None)
+        if gripper is None or target_object is None or not callable(check_grasp):
+            return False
+        try:
+            return bool(check_grasp(gripper, target_object))
+        except (AttributeError, KeyError, TypeError, ValueError):
+            # Some replay wrappers expose only part of the contact model.
+            return False
+
     def _dynamic_triggered(self, env: Any, step: int) -> bool:
         case_id = self.plan.execution_case_id
         target = next(
@@ -5984,10 +6000,7 @@ class NonPhysicalPerturbationRuntime:
                 and self.previous_action.size
                 and self.previous_action[-1] > 0.0
             )
-            # Require a real robot/object contact when MuJoCo reports one.
-            # The distance fallback is retained for wrappers that omit contact
-            # data, but the object must also be near its initial support so a
-            # post-lift close command cannot fabricate a failed grasp.
+            # A post-lift close or hold must not fabricate a failed grasp.
             saved = self._saved_poses.get(target)
             initial_tolerance = _required_param_float(
                 self.plan.params, "grasp_initial_tolerance_m"
@@ -6016,15 +6029,15 @@ class NonPhysicalPerturbationRuntime:
             )
             has_contact_model = getattr(getattr(env, "sim", None), "model", None) is not None
             distance_fallback = contact_fallback if has_contact_model else wrapper_fallback
-            return bool(
-                closing
-                and near_initial
-                and np.linalg.norm(eef - position) <= grasp_distance
-                and (
-                    _eef_target_contact(env, target)
-                    or np.linalg.norm(eef - position) <= distance_fallback
-                )
-            )
+            if not near_initial:
+                return False
+            distance = np.linalg.norm(eef - position)
+            if closing and distance <= grasp_distance and (
+                _eef_target_contact(env, target) or distance <= distance_fallback
+            ):
+                return True
+            # A two-finger grasp on a handle can be far from the body origin.
+            return self._confirmed_target_grasp(env, target)
         if (
             self._interaction_mode() == "articulation"
             and case_id in {"D02", "D03", "D05", "D19"}
@@ -6106,28 +6119,7 @@ class NonPhysicalPerturbationRuntime:
                     if case_id == "D03" and _param_bool(
                         self.plan.params, "require_grasp_for_trigger", False
                     ):
-                        closing = bool(
-                            self.previous_action is not None
-                            and self.previous_action.size
-                            and self.previous_action[-1] > 0.0
-                        )
-                        gripper = getattr(env.robots[0], "gripper", None)
-                        target_object = getattr(env, "objects_dict", {}).get(
-                            goal_target
-                        )
-                        check_grasp = getattr(env, "_check_grasp", None)
-                        grasped = False
-                        if (
-                            closing
-                            and gripper is not None
-                            and target_object is not None
-                            and callable(check_grasp)
-                        ):
-                            try:
-                                grasped = bool(check_grasp(gripper, target_object))
-                            except Exception:
-                                grasped = False
-                        if not grasped:
+                        if not self._confirmed_target_grasp(env, goal_target):
                             continue
                     if case_id == "D03" and self._d03_receiver_selection() == "active_goal_path":
                         self._dynamic_active_goal_target = goal_target
@@ -6164,7 +6156,11 @@ class NonPhysicalPerturbationRuntime:
             held_near_eef = bool(
                 eef is not None and np.linalg.norm(eef - position) <= 0.18
             )
-            return bool(transported and closing and held_near_eef)
+            return bool(
+                transported
+                and held_near_eef
+                and (closing or self._confirmed_target_grasp(env, target))
+            )
         if self.plan.trigger == "state_change":
             if eef is None:
                 return False

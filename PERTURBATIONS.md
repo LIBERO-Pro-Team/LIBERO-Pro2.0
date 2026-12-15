@@ -79,3 +79,24 @@
 
 - The default dynamic **event window is approximately 24 steps** (`EVENT_START=48` to `EVENT_END=72`). Case-specific overrides include D14=24, D16=6, D17=40, and D15 as determined by `chunk_size`/`stale_chunk_steps`.
 - Displacement-based dynamic perturbations (D01/D02/D06/D18) **teleport objects** after collision checks through `_safe_offset_pose`. D17 is a `grasp_failure` state event; D07/D09 restore camera/lighting snapshots at the end of the window.
+
+### Gripper commands and trigger coverage
+
+A zero gripper command holds the current setting, which can be open or closed.
+For D18 transport, D17 grasp attempts and D03 cases with
+`require_grasp_for_trigger`, a hold counts only when robosuite confirms a
+grasp of the selected target with both finger pads. D17 can also detect a
+confirmed grasp on a handle beyond `grasp_distance_m` while the object is
+still near its initial pose. The distance fallback for closing commands,
+retreat threshold and failure window are unchanged.
+
+For D03, D17 and D18, the final remote `step()` info (termination or timeout)
+includes `perturbation_trigger_step`. It is zero-based. A value of `None`
+means the event did not trigger. Report trigger coverage separately when
+analyzing recovery.
+
+For persistent D03, `d03_obstacle_at_receiver` indicates whether the obstacle
+itself satisfies the selected receiver's placement predicate at episode end.
+It is omitted if no matching event or relation is available. This diagnostic
+does not establish that the robot deliberately cleared the obstacle.
+Task success still uses the original BDDL goals.

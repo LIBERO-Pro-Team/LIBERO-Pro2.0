@@ -1,9 +1,12 @@
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
 
 from libero_remote.environment.libero import (
+    LiberoEnvironmentAdapter,
     _controller_action_bounds,
     _resolve_task_bddl_file,
     _set_controller_mode,
@@ -135,8 +138,6 @@ def test_environment_settles_with_official_libero_noop_action() -> None:
 
 @pytest.mark.parametrize("fail", [False, True])
 def test_persistent_obstacle_trigger_is_suspended_only_while_settling(fail: bool) -> None:
-    from types import SimpleNamespace
-
     runtime = SimpleNamespace(
         _persistent_d03_obstacle_name=lambda: "obstacle",
         _suspend_persistent_obstacle_trigger=False,
@@ -157,3 +158,73 @@ def test_persistent_obstacle_trigger_is_suspended_only_while_settling(fail: bool
     else:
         _settle_environment(Environment())
     assert not runtime._suspend_persistent_obstacle_trigger
+
+
+@pytest.mark.parametrize(
+    ("relation", "receiver", "anchor", "occupied"),
+    [
+        ("on", "plate_2", "plate_2", True),
+        ("on", "plate_2", "plate_2", False),
+        ("in", "basket", "basket_contain_region", True),
+        ("insupported", "cabinet", "cabinet_top_region", False),
+    ],
+)
+def test_d03_terminal_diagnostic_uses_selected_receiver_without_changing_success(
+    relation: str, receiver: str, anchor: str, occupied: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "libero_remote.environment.libero.normalize_standard_observation", lambda raw, cameras: raw
+    )
+    event = {
+        "event": "persistent_dynamic_obstacle_entered",
+        "receiver": receiver,
+        "anchor": anchor,
+        "obstacle": "can",
+    }
+    diagnostics = {"case_id": "D03", "trigger_step": 0, "events": [event]}
+    goals = [["on", "mug_1", "plate_1"], [relation, "mug_2", anchor]]
+    domain = SimpleNamespace(
+        parsed_problem={"goal_state": goals},
+        object_states_dict={"can": object()},
+        _eval_predicate=Mock(return_value=occupied),
+    )
+    adapter = LiberoEnvironmentAdapter()
+    adapter._max_steps = 3
+    adapter._env = SimpleNamespace(
+        env=domain,
+        step=lambda action: ({}, 1.0, False, {"perturbation": diagnostics}),
+        check_success=Mock(side_effect=[False, True]),
+        language_instruction="Place both mugs",
+    )
+    first = adapter.step(np.zeros(7))
+    assert first["info"] == {"language_instruction": "Place both mugs"}
+    domain._eval_predicate.assert_not_called()
+
+    last = adapter.step(np.zeros(7))
+    assert last["success"] and last["terminated"] and last["reward"] == 1.0
+    assert last["info"]["perturbation_trigger_step"] == 0
+    assert last["info"]["d03_obstacle_at_receiver"] is occupied
+    domain._eval_predicate.assert_called_once_with([relation, "can", anchor])
+    assert goals[1] == [relation, "mug_2", anchor]
+
+
+@pytest.mark.parametrize("case", ["D03", "D17", "D18"])
+def test_timeout_without_a_trigger_is_distinct_from_step_zero(
+    case: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "libero_remote.environment.libero.normalize_standard_observation", lambda raw, cameras: raw
+    )
+    diagnostics = {"case_id": case, "trigger_step": None, "events": []}
+    adapter = LiberoEnvironmentAdapter()
+    adapter._max_steps = 1
+    adapter._env = SimpleNamespace(
+        env=SimpleNamespace(),
+        step=lambda action: ({}, 0.0, False, {"perturbation": diagnostics}),
+        check_success=lambda: False,
+        language_instruction="Place the object",
+    )
+    last = adapter.step(np.zeros(7))
+    assert last["truncated"] and not last["success"]
+    assert last["info"]["perturbation_trigger_step"] is None
+    assert "d03_obstacle_at_receiver" not in last["info"]
